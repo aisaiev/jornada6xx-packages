@@ -126,6 +126,22 @@ Filename: opkg_0.10.0-2_sh3.ipk
 Size: 186114
 SHA256sum: f3c192a5a3960cf39f200a6ed7588d1a776044d673c12ba79750ba34063b2943
 
+Package: picocom
+Version: 2024.07-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: utils
+Priority: optional
+License: GPL-2.0-or-later
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Installed-Size: 86306
+Description: Terminal for the serial port, for routers, boards and modems
+ The port has to be free: System Options, Serial port in jornada-config. Then
+ picocom -b 115200 /dev/ttySC1; Ctrl+A Ctrl+X leaves.
+Filename: picocom_2024.07-1_sh3.ipk
+Size: 28752
+SHA256sum: f021ba2c99677b16d0576cbf1286986f10a250f333c5144da71465d4fef60657
+
 Package: radio
 Version: 1.0-1
 Architecture: sh3

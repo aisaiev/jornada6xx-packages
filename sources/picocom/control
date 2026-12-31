@@ -1,0 +1,11 @@
+Package: picocom
+Version: 2024.07-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: utils
+Priority: optional
+License: GPL-2.0-or-later
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Description: Terminal for the serial port, for routers, boards and modems
+ The port has to be free: System Options, Serial port in jornada-config. Then
+ picocom -b 115200 /dev/ttySC1; Ctrl+A Ctrl+X leaves.

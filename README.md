@@ -13,6 +13,7 @@ installed with `opkg`.
 | `links` | web browser with https: `links` for text, `links -g` with pictures and proportional fonts, both with the touchscreen. No JavaScript |
 | `ca-certificates` | root certificates of Mozilla, comes with `links` |
 | `tmux` | several windows and panes in one terminal; what runs in them outlives a lost SSH connection |
+| `picocom` | terminal for the serial port: the Jornada as the console of a router or a board |
 | `radio` | internet radio player, already in the system |
 | `wavplay` | plays WAV files, already in the system |
 | `jornada-tools` | `jornada-config` and the other small commands, console fonts and keys, already in the system |
@@ -53,6 +54,23 @@ The commands are Ctrl+B and then a key:
 The first start takes about 7 seconds, the memory is about 1 MB. A window remembers 500 lines; this and the other settings
 are in `/etc/tmux.conf`. `links -g`, Doom and the stylus do not work inside tmux: use another console for them.
 
+## picocom
+
+First free the serial port, it has a command line of the system on it: `jornada-config` → System Options → Serial port →
+Free for other programs, then `reboot`. After that
+
+```
+picocom -b 115200 /dev/ttySC1
+```
+
+- The commands are Ctrl+A and then Ctrl+X to leave, Ctrl+U and Ctrl+D for a higher and a lower speed, Ctrl+H for help.
+- `-g /mnt/cf/log.txt` also writes everything to a file on the card.
+- The connector is RS-232 with its voltages: a board with 3.3 V pins needs an adapter between them.
+- The HP cable is made for a PC and goes straight into one. A router comes with a cable for a PC as well: between two
+  such cables put a null modem adapter.
+- The screen scrolls slower than 115200 baud delivers. Tens of KB at once are fine, of a longer stream a part gets lost.
+  Start `picocom` in `tmux` for that, or use 38400.
+
 ## Without a network
 
 Copy an `.ipk` file from [sh3](sh3) to the card and give its name,
@@ -71,7 +89,7 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
 ## What is here
 
 - `sh3/`: the packages and the signed list
-- `sources/`: the source code of `doom` and `links`, the changes and the build scripts, also for `tmux`
+- `sources/`: the source code of `doom`, `links` and `picocom`, the changes and the build scripts, also for `tmux`
   (with libevent in it), whose sources its script downloads and checks. `links` also contains LibreSSL,
   libpng, libjpeg, zlib and the client part of gpm; its script downloads the first three and has their checksums, the others come from jornada6xx-linux
 - `radio`, `wavplay`, `jornada-tools` and `opkg` are built by [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
