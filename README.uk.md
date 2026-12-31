@@ -104,7 +104,7 @@ src/gz main https://raw.githubusercontent.com/aisaiev/jornada6xx-packages/main/s
   і клієнтська частина gpm; перші три скрипт завантажує і звіряє їхні суми, решта — з jornada6xx-linux
 - `radio`, `wavplay`, `jornada-tools` і `opkg` збирає [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
   папки [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) і [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 і `opkg` 0.10.0-2
-  — з [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), `radio` 1.0-2 — з [v2.1](https://github.com/aisaiev/jornada6xx-linux/tree/v2.1), версія 1.0-1 (`opkg` 0.10.0-1) — коміт [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). Адреси й контрольні суми вихідних кодів бібліотек —
+  — з [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), `radio` 1.0-2 — з [v2.1](https://github.com/aisaiev/jornada6xx-linux/tree/v2.1), `jornada-tools` 1.0-3 — з [v2.2](https://github.com/aisaiev/jornada6xx-linux/tree/v2.2), версія 1.0-1 (`opkg` 0.10.0-1) — коміт [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). Адреси й контрольні суми вихідних кодів бібліотек —
   у [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/v2.0/scripts/versions.sh)
 - `tools/`: `mkipk.sh` робить пакет, `mkindex.sh` підписаний список
 
