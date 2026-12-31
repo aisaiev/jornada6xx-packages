@@ -11,7 +11,9 @@ mkdir "$W/c"; sed "/^Description:/i Installed-Size: $sz" "$D/control" > "$W/c/co
 for s in preinst postinst prerm postrm; do if [ -f "$D/$s" ]; then install -m 755 "$D/$s" "$W/c/"; fi; done
 if [ -f "$D/conffiles" ]; then cp "$D/conffiles" "$W/c/"; fi
 tarz -C "$W/c" . > "$W/control.tar.gz"
-tarz -C "$D/root" . > "$W/data.tar.gz"
+# without an entry for the root folder itself: opkg makes an empty name of it and fails to upgrade
+(cd "$D/root" && find . -mindepth 1 -print0 | LC_ALL=C sort -z > "$W/list")
+tarz -C "$D/root" --no-recursion --null -T "$W/list" > "$W/data.tar.gz"
 echo 2.0 > "$W/debian-binary"
 rm -f "$O/$N"; (cd "$W" && ar rcD "$O/$N" debian-binary control.tar.gz data.tar.gz)
 ls -l "$O/$N"

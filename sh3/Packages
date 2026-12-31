@@ -1,5 +1,5 @@
 Package: doom
-Version: 0.20261021-2
+Version: 0.20261021-3
 Architecture: sh3
 Maintainer: jornada6xx-linux
 Section: games
@@ -10,7 +10,7 @@ Installed-Size: 421892
 Description: Doom for the 640x240 screen, with sound
  Needs the data of the game: copy doom1.wad (shareware), doom.wad or
  doom2.wad to games/doom on the CF card.
-Filename: doom_0.20261021-2_sh3.ipk
-Size: 198170
-SHA256sum: bb998be1c288ca08d469ec5e667920a63b9f31eaf5b385cd59405e22b4cd1103
+Filename: doom_0.20261021-3_sh3.ipk
+Size: 198614
+SHA256sum: a3907289dd868ede78845ef35acd05480161b3503afd0776684e1fdb08d2bb02
 
