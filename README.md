@@ -10,6 +10,10 @@ installed with `opkg`.
 | Package | What it is |
 |---|---|
 | `doom` | Doom on the whole 640x240 screen, with sound effects, about 20 frames per second on the 690. Needs your own `doom1.wad` (shareware), `doom.wad` or `doom2.wad` in `games/doom` on the CF card |
+| `radio` | internet radio player, already in the system |
+| `wavplay` | plays WAV files, already in the system |
+| `jornada-tools` | `jornada-config` and the other small commands, console fonts and keys, already in the system |
+| `opkg` | the package manager itself, already in the system |
 
 ## Using it
 
@@ -37,8 +41,12 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
 ## What is here
 
 - `sh3/`: the packages and the signed list
-- `sources/`: for every package its source code, the changes and the build script
+- `sources/`: the source code of `doom`, the changes and the build script
+- `radio`, `wavplay`, `jornada-tools` and `opkg` are built by [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
+  its folders [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) and [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). Version 1.0-1 (`opkg` 0.10.0-1) is commit
+  [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). The addresses and checksums of the libraries' sources
+  are in [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/70c1920/scripts/versions.sh)
 - `tools/`: `mkipk.sh` makes a package, `mkindex.sh` the signed list
 
-Each package has its own license, see the `License` field (`opkg info doom`) and its folder in `sources`.
+Each package has its own license, see the `License` field (`opkg info doom`) and the text in `/usr/share/licenses` after installing.
 The scripts in `tools` are under GPL-2.0-only, as jornada6xx-linux is.

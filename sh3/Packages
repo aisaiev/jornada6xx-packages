@@ -14,3 +14,63 @@ Filename: doom_0.20261021-3_sh3.ipk
 Size: 198614
 SHA256sum: a3907289dd868ede78845ef35acd05480161b3503afd0776684e1fdb08d2bb02
 
+Package: jornada-tools
+Version: 1.0-1
+Architecture: all
+Maintainer: jornada6xx-linux
+Section: base
+Priority: required
+Essential: yes
+License: GPL-2.0-only
+Homepage: https://github.com/aisaiev/jornada6xx-linux
+Installed-Size: 55033
+Description: Settings of the Jornada and what the start of the system uses
+ jornada-config, apm, autostart, bright, contrast, jinfo, timezone, wifi and
+ the console fonts and keys.
+Filename: jornada-tools_1.0-1_all.ipk
+Size: 22202
+SHA256sum: c99f033330706dbb5273407dd63010a7c730e4b572b776b7c1c456ec1937134b
+
+Package: opkg
+Version: 0.10.0-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: base
+Priority: required
+Essential: yes
+License: GPL-2.0-or-later
+Homepage: https://github.com/aisaiev/jornada6xx-linux
+Installed-Size: 355810
+Description: Installs, upgrades and removes packages
+Filename: opkg_0.10.0-1_sh3.ipk
+Size: 185248
+SHA256sum: aa04c2b63a4460adf9bb0755ffd51ed514f573105d453ed2b0e4332717980f87
+
+Package: radio
+Version: 1.0-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: sound
+Priority: optional
+License: GPL-2.0-only
+Homepage: https://github.com/aisaiev/jornada6xx-linux
+Installed-Size: 217208
+Description: Internet radio player for MP3 stations
+Filename: radio_1.0-1_sh3.ipk
+Size: 159158
+SHA256sum: f73153fc316ef2c6ceefe02289d30d27a5fc0aba8656ec75d14f279c33eca29c
+
+Package: wavplay
+Version: 1.0-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: sound
+Priority: optional
+License: GPL-2.0-only
+Homepage: https://github.com/aisaiev/jornada6xx-linux
+Installed-Size: 84551
+Description: Plays WAV files
+Filename: wavplay_1.0-1_sh3.ipk
+Size: 10604
+SHA256sum: 0892462bfb075f8426ac96d4c4f954444b4e1ad4d19c00d3d3cef983f7bc8577
+

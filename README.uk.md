@@ -10,6 +10,10 @@
 | Пакет | Що це |
 |---|---|
 | `doom` | Doom на весь екран 640x240, зі звуковими ефектами, близько 20 кадрів за секунду на 690. Потрібен ваш власний `doom1.wad` (shareware), `doom.wad` або `doom2.wad` у папці `games/doom` на CF-картці |
+| `radio` | інтернет-радіо, вже є в системі |
+| `wavplay` | програє файли WAV, вже є в системі |
+| `jornada-tools` | `jornada-config` та інші дрібні команди, шрифти й розкладка консолі, вже є в системі |
+| `opkg` | сам менеджер пакетів, вже є в системі |
 
 ## Як користуватися
 
@@ -36,8 +40,12 @@ src/gz main https://raw.githubusercontent.com/aisaiev/jornada6xx-packages/main/s
 ## Що тут є
 
 - `sh3/`: пакети й підписаний список
-- `sources/`: для кожного пакета його вихідний код, зміни та скрипт збірки
+- `sources/`: вихідний код `doom`, зміни та скрипт збірки
+- `radio`, `wavplay`, `jornada-tools` і `opkg` збирає [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
+  папки [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) і [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). Версія 1.0-1 (`opkg` 0.10.0-1) — це коміт
+  [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). Адреси й контрольні суми вихідних кодів бібліотек —
+  у [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/70c1920/scripts/versions.sh)
 - `tools/`: `mkipk.sh` робить пакет, `mkindex.sh` підписаний список
 
-Кожен пакет має власну ліцензію, дивіться поле `License` (`opkg info doom`) і його папку в `sources`.
+Кожен пакет має власну ліцензію, дивіться поле `License` (`opkg info doom`) і текст у `/usr/share/licenses` після встановлення.
 Скрипти в `tools` мають ліцензію GPL-2.0-only, як і jornada6xx-linux.
