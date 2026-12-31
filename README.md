@@ -94,7 +94,7 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
   libpng, libjpeg, zlib and the client part of gpm; its script downloads the first three and has their checksums, the others come from jornada6xx-linux
 - `radio`, `wavplay`, `jornada-tools` and `opkg` are built by [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
   its folders [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) and [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 and `opkg` 0.10.0-2
-  are those of [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), version 1.0-1 (`opkg` 0.10.0-1) is commit [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). The addresses and checksums of the libraries' sources
+  are those of [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), `radio` 1.0-2 is that of [v2.1](https://github.com/aisaiev/jornada6xx-linux/tree/v2.1), version 1.0-1 (`opkg` 0.10.0-1) is commit [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). The addresses and checksums of the libraries' sources
   are in [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/v2.0/scripts/versions.sh)
 - `tools/`: `mkipk.sh` makes a package, `mkindex.sh` the signed list
 
