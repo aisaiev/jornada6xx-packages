@@ -508,10 +508,61 @@ index 71947d2..505ed6b 100644
      &sound_sdl_module,
      &sound_pcsound_module,
 diff --git i/fbdoom/i_system.c w/fbdoom/i_system.c
-index 5d00091..800801f 100644
+index 5d00091..cca00c1 100644
 --- i/fbdoom/i_system.c
 +++ w/fbdoom/i_system.c
-@@ -257,6 +257,8 @@ void I_Quit (void)
+@@ -130,6 +130,35 @@ static byte *AutoAllocMemory(int *size, int default_ram, int min_ram)
+     return zonemem;
+ }
+ 
++// The Jornada 680 has less than 5 MB to spare and no swap. With a zone of 6 MB nothing was left
++// for the pages of the programs themselves, and the whole machine stood still. The levels
++// need about half a megabyte, the rest of the zone only saves reading from the card.
++
++#define ZONE_MAX	(6 * 1024)	// KiB
++#define ZONE_MIN	(2 * 1024)
++#define LEAVE_FREE	2560
++
++static int ZoneForThisMachine(void)
++{
++    char line[80];
++    int kb = ZONE_MAX + LEAVE_FREE;
++    FILE *f = fopen("/proc/meminfo", "r");
++
++    if (f != NULL)
++    {
++        while (fgets(line, sizeof(line), f) != NULL)
++            if (sscanf(line, "MemAvailable: %d", &kb) == 1)
++                break;
++        fclose(f);
++    }
++    kb = (kb - LEAVE_FREE) & ~63;
++    if (kb > ZONE_MAX)
++        kb = ZONE_MAX;
++    if (kb < ZONE_MIN)
++        kb = ZONE_MIN;
++    return kb * 1024;
++}
++
+ byte *I_ZoneBase (int *size)
+ {
+     byte *zonemem;
+@@ -151,8 +180,12 @@ byte *I_ZoneBase (int *size)
+     }
+     else
+     {
+-        default_ram = DEFAULT_RAM;
+-        min_ram = MIN_RAM;
++        *size = ZoneForThisMachine();
++        zonemem = malloc(*size);
++        if (zonemem == NULL)
++            I_Error("Unable to allocate %i KiB of RAM for zone", *size / 1024);
++        printf("zone memory: %i KiB\n", *size / 1024);
++        return zonemem;
+     }
+ 
+     zonemem = AutoAllocMemory(size, default_ram, min_ram);
+@@ -257,6 +290,8 @@ void I_Quit (void)
          entry = entry->next;
      }
  
@@ -520,7 +571,7 @@ index 5d00091..800801f 100644
  #if ORIGCODE
      SDL_Quit();
  
-@@ -403,6 +405,8 @@ void I_Error (char *error, ...)
+@@ -403,6 +438,8 @@ void I_Error (char *error, ...)
          entry = entry->next;
      }
  

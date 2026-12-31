@@ -14,6 +14,22 @@ Filename: doom_0.20261021-3_sh3.ipk
 Size: 198614
 SHA256sum: a3907289dd868ede78845ef35acd05480161b3503afd0776684e1fdb08d2bb02
 
+Package: doom
+Version: 0.20261021-4
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: games
+Priority: optional
+License: GPL-3.0-or-later
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Installed-Size: 421896
+Description: Doom for the 640x240 screen, with sound
+ Needs the data of the game: copy doom1.wad (shareware), doom.wad or
+ doom2.wad to games/doom on the CF card.
+Filename: doom_0.20261021-4_sh3.ipk
+Size: 198330
+SHA256sum: 982d664bb394c1c732e0cb0d644f76f4ceb808d6ec14fb0cad15d788b7315125
+
 Package: jornada-tools
 Version: 1.0-1
 Architecture: all
