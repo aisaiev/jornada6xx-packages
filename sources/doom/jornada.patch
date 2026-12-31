@@ -1,0 +1,930 @@
+diff --git i/fbdoom/Makefile w/fbdoom/Makefile
+index fb32c7b..a5f7a28 100644
+--- i/fbdoom/Makefile
++++ w/fbdoom/Makefile
+@@ -16,7 +16,7 @@ endif
+ #LIBS+=-lXext -lX11 -lnsl -lm -lSDL
+ #CFLAGS+=-Wunused-const-variable=0 
+ #CFLAGS+=-fsanitize=address
+-OBJS+=$(OBJDIR)/i_video_fbdev.o
++OBJS+=$(OBJDIR)/i_video_jornada.o
+ OBJS+=$(OBJDIR)/i_input_tty.o
+ 
+ CC=$(CROSS_COMPILE)gcc  # gcc or g++
+@@ -33,7 +33,7 @@ endif
+ OBJDIR=build
+ OUTPUT=fbdoom
+ 
+-SRC_DOOM = i_main.o dummy.o am_map.o doomdef.o doomstat.o dstrings.o d_event.o d_items.o d_iwad.o d_loop.o d_main.o d_mode.o d_net.o f_finale.o f_wipe.o g_game.o hu_lib.o hu_stuff.o info.o i_cdmus.o i_endoom.o i_joystick.o i_scale.o i_sound.o i_system.o i_timer.o memio.o m_argv.o m_bbox.o m_cheat.o m_config.o m_controls.o m_fixed.o m_menu.o m_misc.o m_random.o p_ceilng.o p_doors.o p_enemy.o p_floor.o p_inter.o p_lights.o p_map.o p_maputl.o p_mobj.o p_plats.o p_pspr.o p_saveg.o p_setup.o p_sight.o p_spec.o p_switch.o p_telept.o p_tick.o p_user.o r_bsp.o r_data.o r_draw.o r_main.o r_plane.o r_segs.o r_sky.o r_things.o sha1.o sounds.o statdump.o st_lib.o st_stuff.o s_sound.o tables.o v_video.o wi_stuff.o w_checksum.o w_file.o w_file_stdc_unbuffered.o w_main.o w_wad.o z_zone.o
++SRC_DOOM = i_main.o dummy.o am_map.o doomdef.o doomstat.o dstrings.o d_event.o d_items.o d_iwad.o d_loop.o d_main.o d_mode.o d_net.o f_finale.o f_wipe.o g_game.o hu_lib.o hu_stuff.o info.o i_cdmus.o i_dspsound.o i_endoom.o i_joystick.o i_scale.o i_sound.o i_system.o i_timer.o memio.o m_argv.o m_bbox.o m_cheat.o m_config.o m_controls.o m_fixed.o m_menu.o m_misc.o m_random.o p_ceilng.o p_doors.o p_enemy.o p_floor.o p_inter.o p_lights.o p_map.o p_maputl.o p_mobj.o p_plats.o p_pspr.o p_saveg.o p_setup.o p_sight.o p_spec.o p_switch.o p_telept.o p_tick.o p_user.o r_bsp.o r_data.o r_draw.o r_main.o r_plane.o r_segs.o r_sky.o r_things.o sha1.o sounds.o statdump.o st_lib.o st_stuff.o s_sound.o tables.o v_video.o wi_stuff.o w_checksum.o w_file.o w_file_stdc_unbuffered.o w_main.o w_wad.o z_zone.o
+ OBJS += $(addprefix $(OBJDIR)/, $(SRC_DOOM))
+ 
+ all:	 $(OUTPUT)
+diff --git i/fbdoom/config.h w/fbdoom/config.h
+index 6c68fca..ce82f28 100644
+--- i/fbdoom/config.h
++++ w/fbdoom/config.h
+@@ -76,7 +76,7 @@
+ #define PACKAGE_STRING "FDoom 0.1"
+ 
+ /* Define to the one symbol short name of this package. */
+-#define PACKAGE_TARNAME "fdoom.tar"
++#define PACKAGE_TARNAME "doom"
+ 
+ /* Define to the home page for this package. */
+ #define PACKAGE_URL ""
+@@ -97,4 +97,5 @@
+ #undef ORIGCODE
+ 
+ /* Define to the directory where all game files are located */
+-#define FILES_DIR "/mnt"
++// On the CF card, so a new root file system keeps the data and the saved games
++#define FILES_DIR "/mnt/cf/games/doom"
+diff --git i/fbdoom/d_iwad.c w/fbdoom/d_iwad.c
+index 6a51ea8..91506f2 100644
+--- i/fbdoom/d_iwad.c
++++ w/fbdoom/d_iwad.c
+@@ -611,7 +611,12 @@ static void BuildIWADDirList(void)
+ 
+ #endif
+ #else
+-    AddIWADDir (FILES_DIR);
++    if (iwad_dirs_built)
++        return;
++    if (getenv("DOOMWADDIR") != NULL)
++        AddIWADDir(getenv("DOOMWADDIR"));
++    AddIWADDir(FILES_DIR);
++    AddIWADDir(".");
+ 
+     // Don't run this function again.
+ 
+diff --git i/fbdoom/d_main.c w/fbdoom/d_main.c
+index 59f67d9..e249a65 100644
+--- i/fbdoom/d_main.c
++++ w/fbdoom/d_main.c
+@@ -1366,8 +1366,9 @@ void D_DoomMain (void)
+ 
+     if (iwadfile == NULL)
+     {
+-        I_Error("Game mode indeterminate.  No IWAD file was found.  Try\n"
+-                "specifying one with the '-iwad' command line parameter.\n");
++        printf("\nNo game data. Copy doom1.wad (shareware), doom.wad or doom2.wad to\n"
++               "games/doom on the CF card (%s) and start doom again.\n", FILES_DIR);
++        exit(1);
+     }
+ 
+     modifiedgame = false;
+diff --git i/fbdoom/i_dspsound.c w/fbdoom/i_dspsound.c
+new file mode 100644
+index 0000000..cc20562
+--- /dev/null
++++ w/fbdoom/i_dspsound.c
+@@ -0,0 +1,224 @@
++// Sound effects on the OSS /dev/dsp of the HP Jornada 680/690.
++//
++// The DAC takes unsigned 8 bit mono, and that is what the effects are, at 11025 Hz. A thread
++// mixes the channels and blocks in write(), so slow frames do not break the sound. No music.
++//
++// This program is free software; you can redistribute it and/or modify it under the
++// terms of the GNU General Public License as published by the Free Software Foundation;
++// either version 2 of the License, or (at your option) any later version.
++
++#include <fcntl.h>
++#include <pthread.h>
++#include <signal.h>
++#include <stdio.h>
++#include <string.h>
++#include <unistd.h>
++#include <linux/soundcard.h>
++#include <sys/ioctl.h>
++#include <sys/resource.h>
++#include <sys/syscall.h>
++
++#include "i_sound.h"
++#include "m_misc.h"
++#include "w_wad.h"
++#include "z_zone.h"
++
++#define RATE		11025
++#define CHANNELS	16
++#define FRAG_BITS	8		// 256 samples, 23 ms
++#define FRAGS		3
++#define CHUNK		(1 << FRAG_BITS)
++
++static struct channel
++{
++    const byte *pos, *end;		// pos is NULL when nothing plays
++    int step;				// 2 for the few effects at 22050 Hz
++    int vol;
++    int lump;				// -1 when no lump is held
++} chan[CHANNELS];
++
++static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
++static pthread_t thread;
++static int dsp = -1;
++static volatile boolean running;
++
++static void *Mixer(void *arg)
++{
++    static short mix[CHUNK];
++    static byte out[CHUNK];
++    int i, c, n;
++
++    setpriority(PRIO_PROCESS, syscall(SYS_gettid), -10);
++    while (running)
++    {
++	memset(mix, 0, sizeof(mix));
++	pthread_mutex_lock(&lock);
++	for (c = 0; c < CHANNELS; c++)
++	{
++	    struct channel *ch = &chan[c];
++	    const byte *p = ch->pos;
++	    int vol = ch->vol, step = ch->step;
++
++	    if (p == NULL)
++		continue;
++	    n = (ch->end - p) / step;
++	    if (n > CHUNK)
++		n = CHUNK;
++	    for (i = 0; i < n; i++, p += step)
++		mix[i] += (short) (*p - 128) * (short) vol >> 6;
++	    ch->pos = n == CHUNK ? p : NULL;
++	}
++	pthread_mutex_unlock(&lock);
++	for (i = 0; i < CHUNK; i++)
++	{
++	    int v = mix[i] + 128;
++	    out[i] = v < 0 ? 0 : v > 255 ? 255 : v;
++	}
++	for (i = 0; i < CHUNK && running; i += n)
++	    if ((n = write(dsp, out + i, CHUNK - i)) <= 0)
++		return NULL;
++    }
++    return NULL;
++}
++
++// Lets the zone allocator reuse the effect, unless another channel plays it too.
++static void Release(int c)
++{
++    int i, lump = chan[c].lump;
++
++    if (lump < 0)
++	return;
++    chan[c].lump = -1;
++    for (i = 0; i < CHANNELS; i++)
++	if (chan[i].lump == lump)
++	    return;
++    W_ReleaseLumpNum(lump);
++}
++
++static void Stop(int c)
++{
++    if (dsp < 0 || c < 0 || c >= CHANNELS)
++	return;
++    pthread_mutex_lock(&lock);
++    chan[c].pos = NULL;
++    pthread_mutex_unlock(&lock);
++    Release(c);
++}
++
++static boolean Init(boolean use_sfx_prefix)
++{
++    int i, v;
++    sigset_t all, old;
++
++    // not blocking: the radio may be playing on another console
++    dsp = open("/dev/dsp", O_WRONLY | O_NONBLOCK);
++    if (dsp < 0)
++    {
++	printf("I_InitSound: /dev/dsp is busy or missing, no sound\n");
++	return false;
++    }
++    fcntl(dsp, F_SETFL, fcntl(dsp, F_GETFL) & ~O_NONBLOCK);
++    v = FRAGS << 16 | FRAG_BITS;
++    ioctl(dsp, SNDCTL_DSP_SETFRAGMENT, &v);
++    v = AFMT_U8;
++    ioctl(dsp, SNDCTL_DSP_SETFMT, &v);
++    v = 1;
++    ioctl(dsp, SNDCTL_DSP_CHANNELS, &v);
++    v = RATE;
++    ioctl(dsp, SNDCTL_DSP_SPEED, &v);
++
++    for (i = 0; i < CHANNELS; i++)
++	chan[i].lump = -1;
++    running = true;
++    // signals are for the main thread, it restores the screen
++    sigfillset(&all);
++    pthread_sigmask(SIG_BLOCK, &all, &old);
++    i = pthread_create(&thread, NULL, Mixer, NULL);
++    pthread_sigmask(SIG_SETMASK, &old, NULL);
++    if (i != 0)
++    {
++	close(dsp);
++	dsp = -1;
++	return false;
++    }
++    return true;
++}
++
++static void Shutdown(void)
++{
++    if (dsp < 0)
++	return;
++    running = false;
++    pthread_join(thread, NULL);
++    ioctl(dsp, SNDCTL_DSP_RESET, 0);
++    close(dsp);
++    dsp = -1;
++}
++
++static int GetSfxLumpNum(sfxinfo_t *sfx)
++{
++    char name[9];
++
++    if (sfx->link != NULL)
++	sfx = sfx->link;
++    M_snprintf(name, sizeof(name), "ds%s", sfx->name);
++    return W_GetNumForName(name);
++}
++
++static void Update(void)
++{
++    int i;
++
++    for (i = 0; i < CHANNELS; i++)
++	if (chan[i].lump >= 0 && chan[i].pos == NULL)
++	    Release(i);
++}
++
++static void UpdateSoundParams(int c, int vol, int sep)
++{
++    if (c >= 0 && c < CHANNELS)
++	chan[c].vol = vol;
++}
++
++static int StartSound(sfxinfo_t *sfx, int c, int vol, int sep)
++{
++    const byte *data;
++    int lump = sfx->lumpnum, size, len, rate;
++
++    if (dsp < 0 || c < 0 || c >= CHANNELS)
++	return -1;
++    Stop(c);
++    size = W_LumpLength(lump);
++    if (size < 8 + 32)
++	return -1;
++    data = W_CacheLumpNum(lump, PU_STATIC);
++    rate = data[2] | data[3] << 8;
++    len = data[4] | data[5] << 8 | data[6] << 16 | data[7] << 24;
++    chan[c].lump = lump;
++    if (data[0] != 3 || data[1] != 0 || len > size - 8 || len <= 32)
++    {
++	Release(c);
++	return -1;
++    }
++    // the first and the last 16 samples are padding
++    pthread_mutex_lock(&lock);
++    chan[c].end = data + 8 + len - 16;
++    chan[c].step = rate >= RATE * 3 / 2 ? 2 : 1;
++    chan[c].vol = vol;
++    chan[c].pos = data + 8 + 16;
++    pthread_mutex_unlock(&lock);
++    return c;
++}
++
++static boolean SoundIsPlaying(int c)
++{
++    return c >= 0 && c < CHANNELS && chan[c].pos != NULL;
++}
++
++static snddevice_t devices[] = { SNDDEVICE_SB };
++
++sound_module_t sound_dsp_module =
++{
++    devices, 1, Init, Shutdown, GetSfxLumpNum, Update, UpdateSoundParams,
++    StartSound, Stop, SoundIsPlaying, NULL
++};
+diff --git i/fbdoom/i_input_tty.c w/fbdoom/i_input_tty.c
+index 95e1b60..11ed4cc 100644
+--- i/fbdoom/i_input_tty.c
++++ w/fbdoom/i_input_tty.c
+@@ -24,6 +24,7 @@
+ #include <unistd.h>
+ #include <fcntl.h>
+ #include <stdio.h>
++#include <signal.h>
+ #include <termios.h>
+ #include <sys/ioctl.h>
+ #include <linux/keyboard.h>
+@@ -127,23 +128,24 @@ static const char at_to_doom[] =
+     /* 0x44 */ KEY_F10,
+     /* 0x45 */ KEY_NUMLOCK,
+     /* 0x46 */ 0x0,
++    /* the arrows of the Jornada are the ones of the keypad */
+     /* 0x47 */ 0x0, /* 47 (Keypad-7/Home) */
+-    /* 0x48 */ 0x0, /* 48 (Keypad-8/Up) */
++    /* 0x48 */ KEY_UPARROW, /* 48 (Keypad-8/Up) */
+     /* 0x49 */ 0x0, /* 49 (Keypad-9/PgUp) */
+     /* 0x4a */ 0x0, /* 4a (Keypad--) */
+-    /* 0x4b */ 0x0, /* 4b (Keypad-4/Left) */
++    /* 0x4b */ KEY_LEFTARROW, /* 4b (Keypad-4/Left) */
+     /* 0x4c */ 0x0, /* 4c (Keypad-5) */
+-    /* 0x4d */ 0x0, /* 4d (Keypad-6/Right) */
++    /* 0x4d */ KEY_RIGHTARROW, /* 4d (Keypad-6/Right) */
+     /* 0x4e */ 0x0, /* 4e (Keypad-+) */
+     /* 0x4f */ 0x0, /* 4f (Keypad-1/End) */
+-    /* 0x50 */ 0x0, /* 50 (Keypad-2/Down) */
++    /* 0x50 */ KEY_DOWNARROW, /* 50 (Keypad-2/Down) */
+     /* 0x51 */ 0x0, /* 51 (Keypad-3/PgDn) */
+     /* 0x52 */ 0x0, /* 52 (Keypad-0/Ins) */
+     /* 0x53 */ 0x0, /* 53 (Keypad-./Del) */
+     /* 0x54 */ 0x0, /* 54 (Alt-SysRq) on a 84+ key keyboard */
+     /* 0x55 */ 0x0,
+     /* 0x56 */ 0x0,
+-    /* 0x57 */ 0x0,
++    /* 0x57 */ KEY_F11,
+     /* 0x58 */ 0x0,
+     /* 0x59 */ 0x0,
+     /* 0x5a */ 0x0,
+@@ -255,23 +257,35 @@ static int old_mode = -1;
+ static struct termios old_term;
+ static int kb = -1; /* keyboard file descriptor */
+ 
++static int old_kd = -1;
++
++/* Runs at every exit, also after a crash: a keyboard left in medium raw
++   mode would be of no use to the shell. */
++extern void I_RestoreScreen(void);
++
+ void kbd_shutdown(void)
+ {
+-    /* Shut down nicely. */
+-
+-    printf("Cleaning up.\n");
+-    fflush(stdout);
+-
+-    printf("Exiting normally.\n");
++    if (kb < 0) {
++        I_RestoreScreen();
++        return;
++    }
+     if (old_mode != -1) {
+         ioctl(kb, KDSKBMODE, old_mode);
+-        tcsetattr(kb, 0, &old_term);
++        tcsetattr(kb, TCSAFLUSH, &old_term);
+     }
++    I_RestoreScreen();
++    if (old_kd != -1)
++        ioctl(kb, KDSETMODE, old_kd);
++    fcntl(kb, F_SETFL, fcntl(kb, F_GETFL, 0) & ~O_NONBLOCK);
++    close(kb);
++    kb = -1;
++}
+ 
+-    if (kb > 3)
+-        close(kb);
+-
+-    exit(0);
++static void kbd_signal(int sig)
++{
++    kbd_shutdown();
++    signal(sig, SIG_DFL);
++    raise(sig);
+ }
+ 
+ static int kbd_init(void)
+@@ -281,6 +295,7 @@ static int kbd_init(void)
+     int i;
+     int flags;
+     int found = 0;
++    static const int sigs[] = { SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT };
+ 
+     /* First we need to find a file descriptor that represents the
+        system's keyboard. This should be /dev/tty, /dev/console,
+@@ -300,22 +315,11 @@ static int kbd_init(void)
+         close(kb);
+     }
+ 
+-    /* If those didn't work, not all is lost. We can try the
+-       3 standard file descriptors, in hopes that one of them
+-       might point to a console. This is not especially likely. */
+-    if (files_to_try[i] == NULL) {
+-        for (kb = 0; kb < 3; kb++) {
+-            if (tty_is_kbd(i)) {
+-                found = 1;
+-                break;
+-            }
+-        }
+-    }
+-
+     if (!found) {
+         printf("Unable to find a file descriptor associated with "\
+                 "the keyboard.\n" \
+                 "Perhaps you're not using a virtual terminal?\n");
++        kb = -1;
+         return 1;
+     }
+ 
+@@ -353,7 +357,13 @@ static int kbd_init(void)
+     flags = fcntl(kb, F_GETFL, 0);
+     fcntl(kb, F_SETFL, flags | O_NONBLOCK);
+ 
+-    printf("Ready to read keycodes. Press Backspace to exit.\n");
++    /* No cursor and no console text over the picture */
++    if (ioctl(kb, KDGETMODE, &old_kd) != 0)
++        old_kd = -1;
++    ioctl(kb, KDSETMODE, KD_GRAPHICS);
++
++    for (i = 0; i < (int) (sizeof(sigs) / sizeof(sigs[0])); i++)
++        signal(sigs[i], kbd_signal);
+ 
+     return 0;
+ }
+@@ -362,10 +372,19 @@ int kbd_read(int *pressed, unsigned char *key)
+ {
+     unsigned char data;
+ 
+-    if (read(kb, &data, 1) < 1) {
++    if (kb < 0 || read(kb, &data, 1) < 1) {
+         return 0;
+     }
+ 
++    if ((data & 0x7F) == 0) {
++        /* key codes above 127 come as three bytes, Doom uses none of them */
++        read(kb, &data, 1);
++        read(kb, &data, 1);
++        *pressed = 1;
++        *key = 0;
++        return 1;
++    }
++
+     *pressed = (data & 0x80) == 0x80;
+     *key = data & 0x7F;
+ 
+@@ -391,6 +410,9 @@ static unsigned char TranslateKey(unsigned char key)
+ 
+ static unsigned char GetTypedChar(unsigned char key)
+ {
++    if (key == 0x39)    // the space bar is "use", but in the name of a saved game a space
++        return ' ';
++
+     key = TranslateKey(key);
+ 
+     // Is shift held down?  If so, perform a translation.
+@@ -436,11 +458,6 @@ void I_GetEvent(void)
+     
+     while (kbd_read(&pressed, &key))
+     {
+-        if (key == 0x0E) {
+-            kbd_shutdown();
+-            I_Quit();
+-        }
+-
+         UpdateShiftStatus(pressed, key);
+ 
+         // process event
+@@ -493,6 +510,7 @@ void I_GetEvent(void)
+ 
+ void I_InitInput(void)
+ {
++    atexit(kbd_shutdown);
+     kbd_init();
+ 
+     //UpdateFocus();
+diff --git i/fbdoom/i_sound.c w/fbdoom/i_sound.c
+index 71947d2..505ed6b 100644
+--- i/fbdoom/i_sound.c
++++ w/fbdoom/i_sound.c
+@@ -89,8 +89,11 @@ static int snd_mport = 0;
+ 
+ // Compiled-in sound modules:
+ 
++extern sound_module_t sound_dsp_module;
++
+ static sound_module_t *sound_modules[] = 
+ {
++    &sound_dsp_module,
+ #ifdef FEATURE_SOUND
+     &sound_sdl_module,
+     &sound_pcsound_module,
+diff --git i/fbdoom/i_system.c w/fbdoom/i_system.c
+index 5d00091..800801f 100644
+--- i/fbdoom/i_system.c
++++ w/fbdoom/i_system.c
+@@ -257,6 +257,8 @@ void I_Quit (void)
+         entry = entry->next;
+     }
+ 
++    exit(0);
++
+ #if ORIGCODE
+     SDL_Quit();
+ 
+@@ -403,6 +405,8 @@ void I_Error (char *error, ...)
+         entry = entry->next;
+     }
+ 
++    exit(-1);
++
+     exit_gui_popup = !M_ParmExists("-nogui");
+ 
+     // Pop up a GUI dialog box to show the error message, if the
+diff --git i/fbdoom/i_video_jornada.c w/fbdoom/i_video_jornada.c
+new file mode 100644
+index 0000000..acd2189
+--- /dev/null
++++ w/fbdoom/i_video_jornada.c
+@@ -0,0 +1,203 @@
++// The screen of the HP Jornada 680/690: 640x240, straight to the framebuffer.
++//
++// The video memory is slow, most of a frame went into writing it. So the game runs in the
++// 8 bit mode with the palette in the hardware, half of the bytes of the 16 bit mode of the
++// console, and only pixels that changed are written.
++//
++// Doom draws 320x200. That is doubled to 640 and every fifth line is shown twice, which
++// fills the screen. -narrow keeps the 4:3 shape: 320x240 in the middle.
++//
++// This program is free software; you can redistribute it and/or modify it under the
++// terms of the GNU General Public License as published by the Free Software Foundation;
++// either version 2 of the License, or (at your option) any later version.
++
++#include <fcntl.h>
++#include <limits.h>
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
++#include <linux/fb.h>
++#include <sys/ioctl.h>
++#include <sys/mman.h>
++
++#include "config.h"
++#include "d_event.h"
++#include "i_system.h"
++#include "i_video.h"
++#include "m_argv.h"
++#include "tables.h"
++#include "v_video.h"
++#include "z_zone.h"
++
++#define FB_W 640
++#define FB_H 240
++
++int usemouse = 0;
++byte *I_VideoBuffer = NULL;
++boolean screensaver_mode = false;
++boolean screenvisible;
++float mouse_acceleration = 2.0;
++int mouse_threshold = 10;
++int usegamma = 0;
++
++static byte *fb;
++static boolean narrow, redraw = true;
++static byte shown[SCREENWIDTH * SCREENHEIGHT] __attribute__((aligned(4)));	// what the screen shows now
++static struct fb_var_screeninfo old_var;
++static int fd = -1;
++static byte rgb[256][3];
++
++extern void I_InitInput(void);
++
++// Back to the mode of the console. Called by kbd_shutdown, before the console is redrawn.
++void I_RestoreScreen(void)
++{
++    if (fd < 0)
++	return;
++    memset(fb, 0, FB_W * FB_H);
++    ioctl(fd, FBIOPUT_VSCREENINFO, &old_var);
++    close(fd);
++    fd = -1;
++}
++
++void I_InitGraphics(void)
++{
++    struct fb_var_screeninfo v;
++    char *dev = getenv("FRAMEBUFFER");
++    int f = open(dev ? dev : "/dev/fb0", O_RDWR);
++
++    if (f < 0)
++	I_Error("Could not open the framebuffer");
++    I_InitInput();		// first, it stops the console from drawing
++
++    // a plain file of the right size does for tests
++    if (ioctl(f, FBIOGET_VSCREENINFO, &v) == 0)
++    {
++	if (v.xres != FB_W || v.yres != FB_H)
++	    I_Error("The screen is %dx%d, not 640x240", v.xres, v.yres);
++	old_var = v;
++	v.bits_per_pixel = 8;
++	v.yoffset = 0;
++	if (ioctl(f, FBIOPUT_VSCREENINFO, &v) != 0 || v.bits_per_pixel != 8)
++	    I_Error("Could not set the 8 bit mode of the screen");
++    }
++    fb = mmap(NULL, FB_W * FB_H, PROT_READ | PROT_WRITE, MAP_SHARED, f, 0);
++    if (fb == MAP_FAILED)
++    {
++	ioctl(f, FBIOPUT_VSCREENINFO, &old_var);
++	I_Error("Could not map the framebuffer");
++    }
++    fd = f;
++
++    narrow = M_CheckParm("-narrow") > 0;
++    I_VideoBuffer = (byte *) Z_Malloc(SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL);
++    memset(I_VideoBuffer, 0, SCREENWIDTH * SCREENHEIGHT);
++    memset(fb, 0, FB_W * FB_H);
++    screenvisible = true;
++}
++
++void I_ShutdownGraphics(void)
++{
++}
++
++// two pixels a, b as a, a, b, b
++static inline uint32_t twice(uint32_t w)
++{
++    w = (w & 0xff) | (w & 0xff00) << 8;
++    return w | w << 8;
++}
++
++static void Row(int row, const uint32_t *in, const uint32_t *old)
++{
++    const uint32_t *end = in + SCREENWIDTH / 4;
++    uint32_t *d = (uint32_t *) (fb + row * FB_W);
++
++    if (narrow)
++    {
++	d += (FB_W - SCREENWIDTH) / 2 / 4;
++	for (; in < end; in++, old++, d++)
++	    if (*in != *old || redraw)
++		*d = *in;
++	return;
++    }
++    for (; in < end; in++, old++, d += 2)
++    {
++	uint32_t w = *in, diff = redraw ? ~0u : w ^ *old;
++
++	if (diff == 0)
++	    continue;
++	if (diff & 0xffff)
++	    d[0] = twice(w);
++	if (diff >> 16)
++	    d[1] = twice(w >> 16);
++    }
++}
++
++void I_FinishUpdate(void)
++{
++    const byte *in = I_VideoBuffer;
++    byte *old = shown;
++    int y, row = 0;
++
++    for (y = 0; y < SCREENHEIGHT; y++, in += SCREENWIDTH, old += SCREENWIDTH)
++    {
++	Row(row++, (const uint32_t *) in, (const uint32_t *) old);
++	if (y % 5 == 4)
++	    Row(row++, (const uint32_t *) in, (const uint32_t *) old);
++	memcpy(old, in, SCREENWIDTH);
++    }
++    redraw = false;
++}
++
++void I_SetPalette(byte *palette)
++{
++    static uint16_t c[3][256];
++    struct fb_cmap map = { 0, 256, c[0], c[1], c[2], NULL };
++    int i, k;
++
++    for (i = 0; i < 256; i++)
++	for (k = 0; k < 3; k++)
++	{
++	    rgb[i][k] = gammatable[usegamma][*palette++];
++	    c[k][i] = rgb[i][k] * 0x101;
++	}
++    if (fd >= 0)
++	ioctl(fd, FBIOPUTCMAP, &map);
++}
++
++int I_GetPaletteIndex(int r, int g, int b)
++{
++    int i, best = 0, best_diff = INT_MAX;
++
++    for (i = 0; i < 256; i++)
++    {
++	int dr = r - rgb[i][0], dg = g - rgb[i][1], db = b - rgb[i][2];
++	int diff = dr * dr + dg * dg + db * db;
++
++	if (diff < best_diff)
++	{
++	    best = i;
++	    best_diff = diff;
++	}
++    }
++    return best;
++}
++
++void I_ReadScreen(byte *scr)
++{
++    memcpy(scr, I_VideoBuffer, SCREENWIDTH * SCREENHEIGHT);
++}
++
++void I_StartFrame(void) {}
++void I_GetEvent(void);
++void I_StartTic(void) { I_GetEvent(); }
++void I_UpdateNoBlit(void) {}
++void I_BeginRead(void) {}
++void I_EndRead(void) {}
++void I_SetWindowTitle(char *title) {}
++void I_GraphicsCheckCommandLine(void) {}
++void I_SetGrabMouseCallback(grabmouse_callback_t func) {}
++void I_EnableLoadingDisk(void) {}
++void I_BindVideoVariables(void) {}
++void I_DisplayFPSDots(boolean dots_on) {}
++void I_CheckIsScreensaver(void) {}
+diff --git i/fbdoom/m_config.c w/fbdoom/m_config.c
+index 31ac7a6..7cf89e4 100644
+--- i/fbdoom/m_config.c
++++ w/fbdoom/m_config.c
+@@ -1608,7 +1608,6 @@ static const int scantokey[128] =
+ 
+ static void SaveDefaultCollection(default_collection_t *collection)
+ {
+-#if ORIGCODE
+     default_t *defaults;
+     int i, v;
+     FILE *f;
+@@ -1625,7 +1624,10 @@ static void SaveDefaultCollection(default_collection_t *collection)
+ 
+         // Ignore unbound variables
+ 
+-        if (!defaults[i].bound)
++        // The keys are not written: this port gives "fire" and "use" codes of
++        // their own, which have no scan code to put into the file.
++
++        if (!defaults[i].bound || defaults[i].type == DEFAULT_KEY)
+         {
+             continue;
+         }
+@@ -1708,7 +1710,6 @@ static void SaveDefaultCollection(default_collection_t *collection)
+     }
+ 
+     fclose (f);
+-#endif
+ }
+ 
+ // Parses integer values in the configuration file
+@@ -1770,7 +1771,6 @@ static void SetVariable(default_t *def, char *value)
+ 
+ static void LoadDefaultCollection(default_collection_t *collection)
+ {
+-#if ORIGCODE
+     FILE *f;
+     default_t *def;
+     char defname[80];
+@@ -1828,7 +1828,6 @@ static void LoadDefaultCollection(default_collection_t *collection)
+     }
+ 
+     fclose (f);
+-#endif
+ }
+ 
+ // Set the default filenames to use for configuration files.
+@@ -2042,33 +2041,12 @@ float M_GetFloatVariable(char *name)
+ 
+ static char *GetDefaultConfigDir(void)
+ {
+-#if !defined(_WIN32) || defined(_WIN32_WCE)
++    char *home = getenv("DOOMDIR");
+ 
+-    // Configuration settings are stored in ~/.chocolate-doom/,
+-    // except on Windows, where we behave like Vanilla Doom and
+-    // save in the current directory.
+-
+-    char *homedir;
+-    char *result;
+-
+-    // frosted HACK - homedir = getenv("HOME");
+-    homedir = "/mnt";
+-
+-    if (homedir != NULL)
+-    {
+-        // put all configuration in a config directory off the
+-        // homedir
+-
+-        result = M_StringJoin(homedir, DIR_SEPARATOR_S,
+-                              "." PACKAGE_TARNAME, DIR_SEPARATOR_S, NULL);
+-
+-        return result;
+-    }
+-    else
+-#endif /* #ifndef _WIN32 */
+-    {
+-        return strdup(FILES_DIR"/");
+-    }
++    if (home != NULL)
++        return M_StringJoin(home, DIR_SEPARATOR_S, NULL);
++    M_MakeDirectory("/mnt/cf/games");
++    return strdup(FILES_DIR DIR_SEPARATOR_S);
+ }
+ 
+ // 
+diff --git i/fbdoom/m_fixed.c w/fbdoom/m_fixed.c
+index 23f6ff3..6d4c833 100644
+--- i/fbdoom/m_fixed.c
++++ w/fbdoom/m_fixed.c
+@@ -25,38 +25,26 @@
+ 
+ #include "m_fixed.h"
+ 
+-
+-
+-
+-// Fixme. __USE_C_FIXED__ or something.
+-
+-fixed_t
+-FixedMul
+-( fixed_t	a,
+-  fixed_t	b )
+-{
+-    return ((int64_t) a * (int64_t) b) >> FRACBITS;
+-}
+-
+-
+-
+-//
+-// FixedDiv, C version.
+-//
++// Written out, not .rept: GCC counts the lines to know the length of the code.
++#define STEP "rotcl %1\n\t" "div1 %2,%0\n\t"
++#define STEP8 STEP STEP STEP STEP STEP STEP STEP STEP
+ 
+ fixed_t FixedDiv(fixed_t a, fixed_t b)
+ {
+     if ((abs(a) >> 14) >= abs(b))
+-    {
+ 	return (a^b) < 0 ? INT_MIN : INT_MAX;
+-    }
+-    else
++#ifdef __sh__
+     {
+-	int64_t result;
++	// The quotient fits in 31 bits, so one hardware step per bit is enough.
++	uint32_t d = abs(b), hi = (uint32_t) abs(a) >> 16, lo = (uint32_t) abs(a) << 16;
+ 
+-	result = ((int64_t) a << 16) / b;
+-
+-	return (fixed_t) result;
++	__asm__ ("div0u\n\t"
++		 STEP8 STEP8 STEP8 STEP8
++		 "rotcl %1"
++		 : "+r" (hi), "+r" (lo) : "r" (d) : "t");
++	return (a^b) < 0 ? -(fixed_t) lo : (fixed_t) lo;
+     }
++#else
++    return (fixed_t) (((int64_t) a << 16) / b);
++#endif
+ }
+-
+diff --git i/fbdoom/m_fixed.h w/fbdoom/m_fixed.h
+index 733b290..6b1d96b 100644
+--- i/fbdoom/m_fixed.h
++++ w/fbdoom/m_fixed.h
+@@ -31,8 +31,16 @@
+ 
+ typedef int fixed_t;
+ 
+-fixed_t FixedMul	(fixed_t a, fixed_t b);
+-fixed_t FixedDiv	(fixed_t a, fixed_t b);
++#include <limits.h>
++#include <stdint.h>
++#include <stdlib.h>
++
++static inline fixed_t FixedMul(fixed_t a, fixed_t b)
++{
++    return ((int64_t) a * (int64_t) b) >> FRACBITS;
++}
++
++fixed_t FixedDiv(fixed_t a, fixed_t b);
+ 
+ 
+ 
+diff --git i/fbdoom/r_draw.c w/fbdoom/r_draw.c
+index 9271bcd..1dc7815 100644
+--- i/fbdoom/r_draw.c
++++ w/fbdoom/r_draw.c
+@@ -129,6 +129,9 @@ void R_DrawColumn (void)
+     fracstep = dc_iscale; 
+     frac = dc_texturemid + (dc_yl-centery)*fracstep; 
+ 
++    const byte *source = dc_source;
++    const lighttable_t *colormap = dc_colormap;
++
+     // Inner loop that does the actual texture mapping,
+     //  e.g. a DDA-lile scaling.
+     // This is as fast as it gets.
+@@ -136,7 +139,7 @@ void R_DrawColumn (void)
+     {
+ 	// Re-map color indices from wall texture column
+ 	//  using a lighting/special effects LUT.
+-	*dest = dc_colormap[dc_source[(frac>>FRACBITS)&127]];
++	*dest = colormap[source[(frac>>FRACBITS)&127]];
+ 	
+ 	dest += SCREENWIDTH; 
+ 	frac += fracstep;

@@ -1,0 +1,4 @@
+* -text
+*.ipk binary
+*.xz binary
+sh3/Packages.* binary

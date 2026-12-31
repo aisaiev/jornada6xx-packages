@@ -1,0 +1,11 @@
+Package: doom
+Version: 0.20261021-2
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: games
+Priority: optional
+License: GPL-3.0-or-later
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Description: Doom for the 640x240 screen, with sound
+ Needs the data of the game: copy doom1.wad (shareware), doom.wad or
+ doom2.wad to games/doom on the CF card.
