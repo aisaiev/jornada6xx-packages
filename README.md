@@ -10,6 +10,7 @@ installed with `opkg`.
 | Package | What it is |
 |---|---|
 | `doom` | Doom on the whole 640x240 screen, with sound effects, about 20 frames per second on the 690. Needs your own `doom1.wad` (shareware), `doom.wad` or `doom2.wad` in `games/doom` on the CF card |
+| `wolf3d` | Wolfenstein 3D on the whole screen, with sound effects and music, 20 to 25 frames per second on the 690 and the 680. Needs your own [data of the game](#wolf3d) on the CF card |
 | `links` | web browser with https: `links` for text, `links -g` with pictures and proportional fonts, both with the touchscreen. No JavaScript |
 | `ca-certificates` | root certificates of Mozilla, comes with `links` |
 | `tmux` | several windows and panes in one terminal; what runs in them outlives a lost SSH connection |
@@ -29,6 +30,16 @@ opkg upgrade           bring everything installed up to date
 opkg remove doom       remove
 opkg restore           install again what the card remembers, after a new rootfs.img
 ```
+
+## wolf3d
+
+Copy the eight data files of the game to `games/wolf3d` on the CF card and start `wolf3d`:
+`VSWAP`, `VGAGRAPH`, `VGAHEAD`, `VGADICT`, `GAMEMAPS`, `MAPHEAD`, `AUDIOT` and `AUDIOHED`, all with `.WL6` (full
+version 1.4 or 1.1) or `.WL1` (shareware 1.4). `wolf3d` sees by itself which version it is.
+
+- The arrows walk, Ctrl shoots, Space opens doors, Shift runs, Alt with the arrows steps aside, `1` to `4` choose the weapon.
+- Esc opens the menu, F2 saves, F3 loads, F4 is for the sound and the music. Saved games are in `games/wolf3d` too.
+- It works on the Jornada itself, not over SSH.
 
 ## links
 
@@ -52,7 +63,7 @@ The commands are Ctrl+B and then a key:
 - `d` leaves, and everything keeps running; `[` scrolls back, `q` ends that.
 
 The first start takes about 7 seconds, the memory is about 1 MB. A window remembers 500 lines; this and the other settings
-are in `/etc/tmux.conf`. `links -g`, Doom and the stylus do not work inside tmux: use another console for them.
+are in `/etc/tmux.conf`. `links -g`, `doom`, `wolf3d` and the stylus do not work inside tmux: use another console for them.
 
 ## picocom
 
@@ -89,7 +100,7 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
 ## What is here
 
 - `sh3/`: the packages and the signed list
-- `sources/`: the source code of `doom`, `links` and `picocom`, the changes and the build scripts, also for `tmux`
+- `sources/`: the source code of `doom`, `wolf3d`, `links` and `picocom`, the changes and the build scripts, also for `tmux`
   (with libevent in it), whose sources its script downloads and checks. `links` also contains LibreSSL,
   libpng, libjpeg, zlib and the client part of gpm; its script downloads the first three and has their checksums, the others come from jornada6xx-linux
 - `radio`, `wavplay`, `jornada-tools` and `opkg` are built by [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):

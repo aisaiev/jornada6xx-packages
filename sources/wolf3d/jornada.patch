@@ -1,0 +1,2809 @@
+diff -aruN a/id_ca.c b/id_ca.c
+--- a/id_ca.c
++++ b/id_ca.c
+@@ -38,6 +38,8 @@
+ } huffnode;
+ 
+ 
++#pragma pack(push,1)
++
+ typedef struct
+ {
+     word RLEWtag;
+@@ -47,6 +49,8 @@
+     int32_t headeroffsets[NUMMAPS];
+ } mapfiletype;
+ 
++#pragma pack(pop)
++
+ 
+ /*
+ =============================================================================
+diff -aruN a/id_ca.h b/id_ca.h
+--- a/id_ca.h
++++ b/id_ca.h
+@@ -10,6 +10,8 @@
+ 
+ //===========================================================================
+ 
++#pragma pack(push,1)
++
+ typedef struct
+ {
+     int32_t planestart[MAPPLANES];
+@@ -18,6 +20,8 @@
+     char    name[16];
+ } maptype;
+ 
++#pragma pack(pop)
++
+ //===========================================================================
+ 
+ extern  word    *mapsegs[MAPPLANES];
+diff -aruN a/id_in.c b/id_in.c
+--- a/id_in.c
++++ b/id_in.c
+@@ -31,7 +31,6 @@
+ 
+ static SDL_Joystick *Joystick;
+ int JoyNumButtons;
+-static int JoyNumHats;
+ 
+ bool GrabInput = false;
+ 
+@@ -61,18 +60,7 @@
+ ///////////////////////////////////////////////////////////////////////////
+ static int INL_GetMouseButtons (void)
+ {
+-    int buttons = SDL_GetMouseState(NULL,NULL);
+-    int middlePressed = buttons & SDL_BUTTON(SDL_BUTTON_MIDDLE);
+-    int rightPressed = buttons & SDL_BUTTON(SDL_BUTTON_RIGHT);
+-
+-    buttons &= ~(SDL_BUTTON(SDL_BUTTON_MIDDLE) | SDL_BUTTON(SDL_BUTTON_RIGHT));
+-
+-    if (middlePressed)
+-        buttons |= 1 << 2;
+-    if (rightPressed)
+-        buttons |= 1 << 1;
+-
+-    return buttons;
++    return 0;
+ }
+ 
+ ///////////////////////////////////////////////////////////////////////////
+@@ -83,42 +71,7 @@
+ ///////////////////////////////////////////////////////////////////////////
+ void IN_GetJoyDelta (int *dx, int *dy)
+ {
+-    if (!Joystick)
+-    {
+-        *dx = *dy = 0;
+-
+-        return;
+-    }
+-
+-    SDL_JoystickUpdate();
+-#ifdef _arch_dreamcast
+-    int x = 0;
+-    int y = 0;
+-#else
+-    int x = SDL_JoystickGetAxis(Joystick,0) >> 8;
+-    int y = SDL_JoystickGetAxis(Joystick,1) >> 8;
+-#endif
+-
+-    if (param_joystickhat != -1)
+-    {
+-        uint8_t hatState = SDL_JoystickGetHat(Joystick,param_joystickhat);
+-
+-        if (hatState & SDL_HAT_RIGHT)
+-            x += 127;
+-        else if (hatState & SDL_HAT_LEFT)
+-            x -= 127;
+-
+-        if (hatState & SDL_HAT_DOWN)
+-            y += 127;
+-        else if (hatState & SDL_HAT_UP)
+-            y -= 127;
+-
+-        x = MAX(-128,MIN(x,127));
+-        y = MAX(-128,MIN(y,127));
+-    }
+-
+-    *dx = x;
+-    *dy = y;
++    *dx = *dy = 0;
+ }
+ 
+ ///////////////////////////////////////////////////////////////////////////
+@@ -129,24 +82,7 @@
+ ///////////////////////////////////////////////////////////////////////////
+ void IN_GetJoyFineDelta (int *dx, int *dy)
+ {
+-    if (!Joystick)
+-    {
+-        *dx = 0;
+-        *dy = 0;
+-
+-        return;
+-    }
+-
+-    SDL_JoystickUpdate();
+-
+-    int x = SDL_JoystickGetAxis(Joystick,0);
+-    int y = SDL_JoystickGetAxis(Joystick,1);
+-
+-    x = MAX(-128,MIN(x,127));
+-    y = MAX(-128,MIN(y,127));
+-
+-    *dx = x;
+-    *dy = y;
++    *dx = *dy = 0;
+ }
+ 
+ /*
+@@ -159,19 +95,7 @@
+ 
+ int IN_JoyButtons (void)
+ {
+-    int i;
+-
+-    if (!Joystick)
+-        return 0;
+-
+-    SDL_JoystickUpdate();
+-
+-    int res = 0;
+-
+-    for (i = 0; i < JoyNumButtons && i < 32; i++)
+-        res |= SDL_JoystickGetButton(Joystick,i) << i;
+-
+-    return res;
++    return 0;
+ }
+ 
+ boolean IN_JoyPresent (void)
+@@ -190,8 +114,6 @@
+ 
+ void IN_CenterMouse (void)
+ {
+-    if (MousePresent && GrabInput)
+-        SDL_WarpMouseInWindow (window,screenWidth / 2,screenHeight / 2);
+ }
+ 
+ 
+@@ -218,7 +140,6 @@
+         case sc_KeyPad4:
+         case sc_KeyPad6:
+         case sc_KeyPad8:
+-            if (!(SDL_GetModState() & KMOD_NUM))
+             {
+                 switch (key)
+                 {
+@@ -245,15 +166,6 @@
+ 
+ void IN_SetWindowGrab (SDL_Window *window)
+ {
+-    const char *which[] = {"hide","show"};
+-
+-    if (SDL_ShowCursor(!GrabInput) < 0)
+-        Quit ("Unable to %s cursor: %s\n",which[!GrabInput],SDL_GetError());
+-
+-    SDL_SetWindowGrab (window,GrabInput);
+-
+-    if (SDL_SetRelativeMouseMode(GrabInput))
+-        Quit ("Unable to set relative mode for mouse: %s\n",SDL_GetError());
+ }
+ 
+ 
+@@ -288,10 +200,6 @@
+ 
+     switch (event->type)
+     {
+-        case SDL_QUIT:
+-            Quit (NULL);
+-            break;
+-
+         case SDL_KEYDOWN:
+             if (key == sc_ScrollLock || key == sc_F12)
+             {
+@@ -351,7 +259,7 @@
+ void IN_WaitEvent (void)
+ {
+     if (!SDL_WaitEvent(NULL))
+-        Quit ("Error waiting for event: %s\n",SDL_GetError());
++        Quit ("Error waiting for event\n");
+ }
+ 
+ 
+@@ -374,40 +282,13 @@
+ 
+     IN_ClearKeysDown();
+ 
+-    if (param_joystickindex >= 0 && param_joystickindex < SDL_NumJoysticks())
+-    {
+-        Joystick = SDL_JoystickOpen(param_joystickindex);
+-
+-        if (Joystick)
+-        {
+-            JoyNumButtons = SDL_JoystickNumButtons(Joystick);
+-
+-            if (JoyNumButtons > 32)
+-                JoyNumButtons = 32;      // only up to 32 buttons are supported
+-
+-            JoyNumHats = SDL_JoystickNumHats(Joystick);
+-
+-            if (param_joystickhat < -1 || param_joystickhat >= JoyNumHats)
+-                Quit ("The joystickhat param must be between 0 and %i!",JoyNumHats - 1);
+-        }
+-    }
+-
+-    SDL_EventState (SDL_MOUSEMOTION,SDL_IGNORE);
+-
+-    if (fullscreen || forcegrabmouse)
+-    {
+-        GrabInput = true;
+-
+-        IN_SetWindowGrab (window);
+-    }
+-
+     // I didn't find a way to ask libSDL whether a mouse is present, yet...
+ #if defined(GP2X)
+     MousePresent = false;
+ #elif defined(_arch_dreamcast)
+     MousePresent = DC_MousePresent();
+ #else
+-    MousePresent = true;
++    MousePresent = false;
+ #endif
+ 
+     IN_Started = true;
+@@ -423,9 +304,6 @@
+ 	if (!IN_Started)
+ 		return;
+ 
+-    if (Joystick)
+-        SDL_JoystickClose(Joystick);
+-
+ 	IN_Started = false;
+ }
+ 
+diff -aruN a/id_sd.c b/id_sd.c
+--- a/id_sd.c
++++ b/id_sd.c
+@@ -29,40 +29,21 @@
+ 
+ #include "wl_def.h"
+ #include <SDL_mixer.h>
+-#if defined(GP2X_940)
+-#include "gp2x/fmopl.h"
+-#else
+-#ifdef USE_GPL
+-#include "dosbox/dbopl.h"
+-#else
+-#include "mame/fmopl.h"
+-#endif
+-#endif
++#include "opl.h"
+ 
+-#define ORIGSAMPLERATE 7042
++// the mixer thread plays the chip, the game writes to it as well
++static pthread_mutex_t  oplLock = PTHREAD_MUTEX_INITIALIZER;
+ 
+-typedef struct
++static void YM3812Write (unsigned reg, byte val)
+ {
+-	char RIFF[4];
+-	longword filelenminus8;
+-	char WAVE[4];
+-	char fmt_[4];
+-	longword formatlen;
+-	word val0x0001;
+-	word channels;
+-	longword samplerate;
+-	longword bytespersec;
+-	word bytespersample;
+-	word bitspersample;
+-} headchunk;
+-
+-typedef struct
+-{
+-	char chunkid[4];
+-	longword chunklength;
+-} wavechunk;
++    pthread_mutex_lock (&oplLock);
++    Opl_Write (reg,val);
++    pthread_mutex_unlock (&oplLock);
++}
++
++#define ORIGSAMPLERATE 7042
+ 
+-static Mix_Chunk *SoundChunks[ STARTMUSIC - STARTDIGISOUNDS];
++static Mix_Chunk SoundChunks[ STARTMUSIC - STARTDIGISOUNDS];
+ 
+ globalsoundpos channelSoundPos[MIX_CHANNELS];
+ 
+@@ -111,70 +92,6 @@
+ static  int                     sqHackSeqLen;
+ static  longword                sqHackTime;
+ 
+-#ifdef USE_GPL
+-
+-DBOPL::Chip oplChip;
+-
+-static inline bool YM3812Init(int numChips, int clock, int rate)
+-{
+-	oplChip.Setup(rate);
+-	return false;
+-}
+-
+-static inline void YM3812Write(DBOPL::Chip &which, Bit32u reg, Bit8u val)
+-{
+-	which.WriteReg(reg, val);
+-}
+-
+-static inline void YM3812UpdateOne(DBOPL::Chip &which, int16_t *stream, int length)
+-{
+-	Bit32s buffer[512 * 2];
+-	int i;
+-
+-	// length is at maximum samplesPerMusicTick = param_samplerate / 700
+-	// so 512 is sufficient for a sample rate of 358.4 kHz (default 44.1 kHz)
+-	if(length > 512)
+-		length = 512;
+-
+-	if(which.opl3Active)
+-	{
+-		which.GenerateBlock3(length, buffer);
+-
+-		// GenerateBlock3 generates a number of "length" 32-bit stereo samples
+-		// so we only need to convert them to 16-bit samples
+-		for(i = 0; i < length * 2; i++)  // * 2 for left/right channel
+-		{
+-			// Multiply by 4 to match loudness of MAME emulator.
+-			Bit32s sample = buffer[i] << 2;
+-			if(sample > 32767) sample = 32767;
+-			else if(sample < -32768) sample = -32768;
+-			stream[i] = sample;
+-		}
+-	}
+-	else
+-	{
+-		which.GenerateBlock2(length, buffer);
+-
+-		// GenerateBlock3 generates a number of "length" 32-bit mono samples
+-		// so we need to convert them to 32-bit stereo samples
+-		for(i = 0; i < length; i++)
+-		{
+-			// Multiply by 4 to match loudness of MAME emulator.
+-			// Then upconvert to stereo.
+-			Bit32s sample = buffer[i] << 2;
+-			if(sample > 32767) sample = 32767;
+-			else if(sample < -32768) sample = -32768;
+-			stream[i * 2] = stream[i * 2 + 1] = (int16_t) sample;
+-		}
+-	}
+-}
+-
+-#else
+-
+-static const int oplChip = 0;
+-
+-#endif
+-
+ void Delay (int32_t wolfticks)
+ {
+     if (wolfticks > 0)
+@@ -223,113 +140,67 @@
+         pcSound = 0;
+ }
+ 
+-// Adapted from Chocolate Doom (chocolate-doom/pcsound/pcsound_sdl.c)
+-#define SQUARE_WAVE_AMP 0x2000
++#define SQUARE_WAVE_AMP (0x20 << 6)
+ 
+-static void SDL_PCMixCallback(void *udata, Uint8 *stream, int len)
++static void SDL_PCMixCallback(Sint32 *mix, int n)
+ {
+-    static int current_remaining = 0;
+-    static int current_freq = 0;
+-    static int phase_offset = 0;
+-
+-    Sint16 *leftptr;
+-    Sint16 *rightptr;
+-    Sint16 this_value;
+-    int i;
+-    int nsamples;
+-
+-    // Number of samples is quadrupled, because of 16-bit and stereo
+-
+-    nsamples = len / 4;
+-
+-    leftptr = (Sint16 *) stream;
+-    rightptr = ((Sint16 *) stream) + 1;
+-
+-    // Fill the output buffer
++    static int      remaining = 0;
++    static int      level = 0;
++    static uint32_t phase = 0,step = 0;
++    byte   *sound;
++    int     i;
+ 
+-    for (i=0; i<nsamples; ++i)
++    for (i = 0; i < n; i++)
+     {
+-        // Has this sound expired? If so, retrieve the next frequency
+-
+-        while (current_remaining == 0)
++        if (!remaining)
+         {
+-            phase_offset = 0;
+-
+-            // Get the next frequency to play
++            //
++            // the PC speaker sample rate is 140Hz
++            //
++            remaining = param_samplerate / 140;
++            sound = pcSound;
+ 
+-            if(pcSound)
++            if (!sound)
+             {
+-                // The PC speaker sample rate is 140Hz (see SDL_t0SlowAsmService)
+-                current_remaining = param_samplerate / 140;
+-
+-                if(*pcSound!=pcLastSample)
+-                {
+-                    pcLastSample=*pcSound;
+-
+-                    if(pcLastSample)
+-                        // The PC PIC counts down at 1.193180MHz
+-                        // So pwm_freq = counter_freq / reload_value
+-                        // reload_value = pcLastSample * 60 (see SDL_DoFX)
+-                        current_freq = 1193180 / (pcLastSample * 60);
+-                    else
+-                        current_freq = 0;
+-
+-                }
+-                pcSound++;
+-                pcLengthLeft--;
+-                if(!pcLengthLeft)
++                step = 0;
++                pcLastSample = 0;
++                if (!i)
+                 {
+-                    pcSound=0;
+-                    SoundNumber=0;
+-                    SoundPriority=0;
++                    remaining = 0;
++                    return;
+                 }
+             }
+             else
+             {
+-                current_freq = 0;
+-                current_remaining = 1;
++                if (*sound != pcLastSample)
++                {
++                    pcLastSample = *sound;
++                    phase = 0;
++                    //
++                    // the PIC counts down from sample * 60 at 1.193180MHz
++                    //
++                    step = pcLastSample ? (uint32_t)(((uint64_t)(1193180 / 60) << 32) / (pcLastSample * param_samplerate)) : 0;
++                }
++
++                if (!--pcLengthLeft)
++                {
++                    pcSound = 0;
++                    SoundNumber = 0;
++                    SoundPriority = 0;
++                }
++                else
++                    pcSound = sound + 1;
+             }
+         }
+ 
+-        // Set the value for this sample.
++        remaining--;
+ 
+-        if (current_freq == 0)
++        if (step)
+         {
+-            // Silence
+-
+-            this_value = 0;
+-        }
+-        else
+-        {
+-            int frac;
+-
+-            // Determine whether we are at a peak or trough in the current
+-            // sound.  Multiply by 2 so that frac % 2 will give 0 or 1
+-            // depending on whether we are at a peak or trough.
+-
+-            frac = (phase_offset * current_freq * 2) / param_samplerate;
+-
+-            if ((frac % 2) == 0)
+-            {
+-                this_value = SQUARE_WAVE_AMP;
+-            }
+-            else
+-            {
+-                this_value = -SQUARE_WAVE_AMP;
+-            }
+-
+-            ++phase_offset;
++            level = (phase & 0x80000000) ? -SQUARE_WAVE_AMP : SQUARE_WAVE_AMP;
++            phase += step;
++            mix[i] += level;
+         }
+-
+-        --current_remaining;
+-
+-        // Use the same value for the left and right channels.
+-
+-        *leftptr += this_value;
+-        *rightptr += this_value;
+-
+-        leftptr += 2;
+-        rightptr += 2;
+     }
+ }
+ 
+@@ -387,27 +258,8 @@
+     }
+ }
+ 
+-Sint16 GetSample(float csample, byte *samples, int size)
+-{
+-    float s0=0, s1=0, s2=0;
+-    int cursample = (int) csample;
+-    float sf = csample - (float) cursample;
+-
+-    if(cursample-1 >= 0) s0 = (float) (samples[cursample-1] - 128);
+-    s1 = (float) (samples[cursample] - 128);
+-    if(cursample+1 < size) s2 = (float) (samples[cursample+1] - 128);
+-
+-    float val = s0*sf*(sf-1)/2 - s1*(sf*sf-1) + s2*(sf+1)*sf/2;
+-    int32_t intval = (int32_t) (val * 256);
+-    if(intval < -32768) intval = -32768;
+-    else if(intval > 32767) intval = 32767;
+-    return (Sint16) intval;
+-}
+-
+ void SD_PrepareSound(int which)
+ {
+-    int i;
+-
+     if(DigiList == NULL)
+         Quit("SD_PrepareSound(%i): DigiList not initialized!\n", which);
+ 
+@@ -418,37 +270,8 @@
+     if(origsamples + size >= PM_GetPageEnd())
+         Quit("SD_PrepareSound(%i): Sound reaches out of page file!\n", which);
+ 
+-    int destsamples = (int) ((float) size * (float) param_samplerate
+-        / (float) ORIGSAMPLERATE);
+-
+-    byte *wavebuffer = SafeMalloc(sizeof(headchunk) + sizeof(wavechunk)
+-        + destsamples * 2);     // dest are 16-bit samples
+-
+-    headchunk head = {{'R','I','F','F'}, 0, {'W','A','V','E'},
+-        {'f','m','t',' '}, 0x10, 0x0001, 1, (longword) param_samplerate, (longword) (param_samplerate*2), 2, 16};
+-    wavechunk dhead = {{'d', 'a', 't', 'a'}, (longword) (destsamples*2)};
+-    head.filelenminus8 = sizeof(head) + destsamples*2;  // (sizeof(dhead)-8 = 0)
+-    memcpy(wavebuffer, &head, sizeof(head));
+-    memcpy(wavebuffer+sizeof(head), &dhead, sizeof(dhead));
+-
+-    // alignment is correct, as wavebuffer comes from malloc
+-    // and sizeof(headchunk) % 4 == 0 and sizeof(wavechunk) % 4 == 0
+-    Sint16 *newsamples = (Sint16 *)(void *) (wavebuffer + sizeof(headchunk)
+-        + sizeof(wavechunk));
+-    float cursample = 0.F;
+-    float samplestep = (float) ORIGSAMPLERATE / (float) param_samplerate;
+-    for(i=0; i<destsamples; i++, cursample+=samplestep)
+-    {
+-        newsamples[i] = GetSample((float)size * (float)i / (float)destsamples,
+-            origsamples, size);
+-    }
+-
+-    SDL_RWops* temp = SDL_RWFromMem(wavebuffer,
+-        sizeof(headchunk) + sizeof(wavechunk) + destsamples * 2);
+-
+-    SoundChunks[which] = Mix_LoadWAV_RW(temp, 1);
+-
+-    free(wavebuffer);
++    SoundChunks[which].data = origsamples;
++    SoundChunks[which].len = size;
+ }
+ 
+ int SD_PlayDigitized(word which,int leftpos,int rightpos)
+@@ -464,8 +287,8 @@
+ 
+     DigiPlaying = true;
+ 
+-    Mix_Chunk *sample = SoundChunks[which];
+-    if(sample == NULL)
++    Mix_Chunk *sample = &SoundChunks[which];
++    if(sample->data == NULL)
+     {
+         printf("SoundChunks[%i] is NULL!\n", which);
+         return 0;
+@@ -473,7 +296,6 @@
+ 
+     if(Mix_PlayChannel(channel, sample, 0) == -1)
+     {
+-        printf("Unable to play sound: %s\n", Mix_GetError());
+         return 0;
+     }
+ 
+@@ -792,28 +614,44 @@
+ int soundTimeCounter = 5;
+ int samplesPerMusicTick;
+ 
+-void SDL_IMFMusicPlayer(void *udata, Uint8 *stream, int len)
++//
++// The AdLib card: the sound effects and the music. The registers change 700 times a second at
++// most, the samples in between are made in one go.
++//
++static Sint32 *oplMix;
++static int     oplWaiting;
++
++static void SDL_OplOut(unsigned reg, byte val)
++{
++    if (oplWaiting)
++    {
++        Opl_Add (oplMix,oplWaiting);
++        oplMix += oplWaiting;
++        oplWaiting = 0;
++    }
++    Opl_Write (reg,val);
++}
++
++static void SDL_IMFMusicPlayer(Sint32 *mix, int n)
+ {
+-    int stereolen = len>>1;
+-    int sampleslen = stereolen>>1;
+-    int16_t *stream16 = (int16_t *) (void *) stream;    // expect correct alignment
++    static int rest;
++
++    if (SoundMode != sdm_AdLib && !sqActive)
++        return;
+ 
+-    while(1)
++    pthread_mutex_lock (&oplLock);
++    oplMix = mix;
++
++    while(n > 0)
+     {
+         if(numreadysamples)
+         {
+-            if(numreadysamples<sampleslen)
+-            {
+-                YM3812UpdateOne(oplChip, stream16, numreadysamples);
+-                stream16 += numreadysamples*2;
+-                sampleslen -= numreadysamples;
+-            }
+-            else
+-            {
+-                YM3812UpdateOne(oplChip, stream16, sampleslen);
+-                numreadysamples -= sampleslen;
+-                return;
+-            }
++            int count = numreadysamples < n ? numreadysamples : n;
++
++            oplWaiting += count;
++            numreadysamples -= count;
++            n -= count;
++            continue;
+         }
+         soundTimeCounter--;
+         if(!soundTimeCounter)
+@@ -828,10 +666,10 @@
+             {
+                 if(*curAlSoundPtr)
+                 {
+-                    alOut(alFreqL, *curAlSoundPtr);
+-                    alOut(alFreqH, alBlock);
++                    SDL_OplOut(alFreqL, *curAlSoundPtr);
++                    SDL_OplOut(alFreqH, alBlock);
+                 }
+-                else alOut(alFreqH, 0);
++                else SDL_OplOut(alFreqH, 0);
+                 curAlSoundPtr++;
+                 curAlLengthLeft--;
+                 if(!curAlLengthLeft)
+@@ -839,7 +677,7 @@
+                     curAlSound = alSound = 0;
+                     SoundNumber = 0;
+                     SoundPriority = 0;
+-                    alOut(alFreqH, 0);
++                    SDL_OplOut(alFreqH, 0);
+                 }
+             }
+         }
+@@ -849,13 +687,13 @@
+             {
+                 if(sqHackTime > alTimeCount) break;
+                 sqHackTime = alTimeCount + *(sqHackPtr+1);
+-                alOut(*(byte *) sqHackPtr, *(((byte *) sqHackPtr)+1));
++                SDL_OplOut(*(byte *) sqHackPtr, *(((byte *) sqHackPtr)+1));
+                 sqHackPtr += 2;
+                 sqHackLen -= 4;
+             }
+             while(sqHackLen>0);
+             alTimeCount++;
+-            if(!sqHackLen)
++            if(sqHackLen <= 0)
+             {
+                 sqHackPtr = sqHack;
+                 sqHackLen = sqHackSeqLen;
+@@ -863,8 +701,25 @@
+                 alTimeCount = 0;
+             }
+         }
++        // not a whole number of samples per 1/700 s
+         numreadysamples = samplesPerMusicTick;
++        rest += param_samplerate % 700;
++        if (rest >= 700)
++        {
++            rest -= 700;
++            numreadysamples++;
++        }
+     }
++
++    Opl_Add (oplMix,oplWaiting);
++    oplWaiting = 0;
++    pthread_mutex_unlock (&oplLock);
++}
++
++static void SDL_MixCallback(Sint32 *mix, int n)
++{
++    SDL_PCMixCallback (mix,n);
++    SDL_IMFMusicPlayer (mix,n);
+ }
+ 
+ ///////////////////////////////////////////////////////////////////////////
+@@ -877,62 +732,20 @@
+ SD_Startup(void)
+ {
+     int     i;
+-    int chunksize;
+ 
+     if (SD_Started)
+         return;
+ 
+-    //
+-    // use a custom size audiobuffer or the largest power
+-    // of 2 <= the value calculated based on the samplerate
+-    //
+-    if (param_audiobuffer != DEFAULT_AUDIO_BUFFER_SIZE)
+-        chunksize = param_audiobuffer;
+-    else
+-    {
+-        if (!param_samplerate || param_samplerate > 44100)
+-            Quit ("Divide by zero caused by invalid samplerate!");
+-
+-        chunksize = 1 << (int)log2(param_audiobuffer / (44100 / param_samplerate));
+-    }
+-
+-    if (Mix_OpenAudioDevice(param_samplerate,AUDIO_S16,2,chunksize,NULL,SDL_AUDIO_ALLOW_FREQUENCY_CHANGE))
+-    {
+-        snprintf (str,sizeof(str),"Unable to open audio device: %s\n", Mix_GetError());
+-        Error (str);
+-        return;
+-    }
+-
+-    Mix_QuerySpec (&param_samplerate,NULL,NULL);
+-
+-    Mix_ReserveChannels(2);  // reserve player and boss weapon channels
+-    Mix_GroupChannels(2, MIX_CHANNELS-1, 1); // group remaining channels
+-
+-    // Init music
+-
+     samplesPerMusicTick = param_samplerate / 700;    // SDL_t0FastAsmService played at 700Hz
++    Opl_Init ();
++    Opl_Write (1,0x20);             // Set WSE=1
+ 
+-    if(YM3812Init(1,3579545,param_samplerate))
+-    {
+-        printf("Unable to create virtual OPL!!\n");
+-    }
+-
+-    for(i=1;i<0xf6;i++)
+-        YM3812Write(oplChip,i,0);
+-
+-    YM3812Write(oplChip,1,0x20); // Set WSE=1
+-//    YM3812Write(0,8,0); // Set CSM=0 & SEL=0		 // already set in for statement
+-
+-    Mix_HookMusic(SDL_IMFMusicPlayer, 0);
+-    Mix_ChannelFinished(SD_ChannelFinished);
++    Mix_Start(param_samplerate, SDL_MixCallback, SD_ChannelFinished);
+     AdLibPresent = true;
+     SoundBlasterPresent = true;
+ 
+     alTimeCount = 0;
+ 
+-    // Add PC speaker sound mixer
+-    Mix_SetPostMix(SDL_PCMixCallback, NULL);
+-
+     SD_SetSoundMode(sdm_Off);
+     SD_SetMusicMode(smm_Off);
+ 
+@@ -960,7 +773,7 @@
+ 
+     for(i = 0; i < STARTMUSIC - STARTDIGISOUNDS; i++)
+     {
+-        if(SoundChunks[i]) Mix_FreeChunk(SoundChunks[i]);
++        SoundChunks[i].data = NULL;
+     }
+ 
+     free (DigiList);
+diff -aruN a/id_sd.h b/id_sd.h
+--- a/id_sd.h
++++ b/id_sd.h
+@@ -8,7 +8,7 @@
+ #ifndef __ID_SD_H_
+ #define __ID_SD_H_
+ 
+-#define alOut(n,b) YM3812Write(oplChip, n, b)
++#define alOut(n,b) YM3812Write(n, b)
+ 
+ #define TickBase        70      // 70Hz per tick - used as a base for timer 0
+ 
+@@ -28,6 +28,8 @@
+     sds_Off,sds_PC,sds_SoundBlaster
+ };
+ 
++#pragma pack(push,1)
++
+ typedef struct
+ {
+     longword        length;
+@@ -88,6 +90,8 @@
+     byte            data[1];
+ } AdLibSound;
+ 
++#pragma pack(pop)
++
+ #define ORIG_ADLIBSOUND_SIZE (ORIG_SOUNDCOMMON_SIZE + ORIG_INSTRUMENT_SIZE + 2)
+ 
+ //
+diff -aruN a/id_vh.c b/id_vh.c
+--- a/id_vh.c
++++ b/id_vh.c
+@@ -73,11 +73,7 @@
+ 
+ void VH_UpdateScreen (SDL_Surface *surface)
+ {
+-	SDL_BlitSurface (surface,NULL,screen,NULL);
+-
+-    SDL_UpdateTexture(texture, NULL, screen->pixels, screenPitch);
+-    SDL_RenderCopy(renderer, texture, NULL, NULL);
+-    SDL_RenderPresent(renderer);
++    Jor_Show (surface);
+ }
+ 
+ void VWB_DrawTile8 (int x, int y, int tile)
+@@ -221,6 +217,8 @@
+ 
+     IN_StartAck ();
+ 
++    Jor_GetShown (screen);                       // the old picture, the new one comes in pixel by pixel
++
+     frame = GetTimeCount();
+     byte *srcptr = VL_LockSurface(source);
+     if(srcptr == NULL) return false;
+@@ -239,7 +237,7 @@
+         byte *destptr = VL_LockSurface(screen);
+ 
+         if (!destptr)
+-            Quit ("Unable to lock dest surface: %s\n",SDL_GetError());
++            Quit ("Unable to lock dest surface\n");
+ 
+         for (p = 0; p < pixperframe; p++)
+         {
+@@ -261,18 +259,8 @@
+                 //
+                 // copy one pixel
+                 //
+-                if(screenBits == 8)
+-                {
+-                    *(destptr + (y1 + y) * screen->pitch + x1 + x)
+-                        = *(srcptr + (y1 + y) * source->pitch + x1 + x);
+-                }
+-                else
+-                {
+-                    byte col = *(srcptr + (y1 + y) * source->pitch + x1 + x);
+-                    uint32_t fullcol = SDL_MapRGBA(screen->format, curpal[col].r, curpal[col].g, curpal[col].b,SDL_ALPHA_OPAQUE);
+-                    memcpy(destptr + (y1 + y) * screen->pitch + (x1 + x) * screen->format->BytesPerPixel,
+-                        &fullcol, screen->format->BytesPerPixel);
+-                }
++                *(destptr + (y1 + y) * screen->pitch + x1 + x)
++                    = *(srcptr + (y1 + y) * source->pitch + x1 + x);
+             }
+ 
+             if (rndval == 1)
+@@ -290,9 +278,7 @@
+ 
+         VL_UnlockSurface(screen);
+ 
+-        SDL_UpdateTexture(texture, NULL, screen->pixels, screenPitch);
+-        SDL_RenderCopy(renderer, texture, NULL, NULL);
+-        SDL_RenderPresent(renderer);
++        Jor_Show (screen);
+ 
+         frame++;
+         Delay(frame - GetTimeCount());        // don't go too fast
+diff -aruN a/id_vl.c b/id_vl.c
+--- a/id_vl.c
++++ b/id_vl.c
+@@ -15,23 +15,9 @@
+ #endif
+ 
+ boolean  fullscreen = true;
+-#if defined(_arch_dreamcast)
+-int16_t  screenWidth = 320;
++int16_t  screenWidth = 320;      // jornada.c stretches it to 640x240
+ int16_t  screenHeight = 200;
+ int      screenBits = 8;
+-#elif defined(GP2X)
+-int16_t  screenWidth = 320;
+-int16_t  screenHeight = 240;
+-#if defined(GP2X_940)
+-int      screenBits = 8;
+-#else
+-int      screenBits = 16;
+-#endif
+-#else
+-int16_t  screenWidth = 640;
+-int16_t  screenHeight = 400;
+-int      screenBits = -1;      // use "best" color depth according to libSDL
+-#endif
+ 
+ SDL_Surface *screen = NULL;
+ unsigned screenPitch;
+@@ -40,8 +26,6 @@
+ unsigned bufferPitch;
+ 
+ SDL_Window *window = NULL;
+-SDL_Renderer *renderer = NULL;
+-SDL_Texture *texture = NULL;
+ 
+ int      scaleFactor;
+ 
+@@ -80,11 +64,9 @@
+ 
+ void VL_Shutdown (void)
+ {
+-    SDL_FreeSurface (screenBuffer);
++    Jor_Exit ();
+ 
+-    SDL_DestroyRenderer(renderer);
+-    SDL_DestroyWindow(window);
+-    SDL_DestroyTexture(texture);
++    SDL_FreeSurface (screenBuffer);
+ 
+     free (ylookup);
+     free (pixelangle);
+@@ -112,48 +94,12 @@
+ void VL_SetVGAPlaneMode (void)
+ {
+     int i;
+-    uint32_t a,r,g,b;
+-
+-#ifdef SPEAR
+-    const char* title = "Spear of Destiny";
+-#else
+-    const char* title = "Wolfenstein 3D";
+-#endif
+-    window = SDL_CreateWindow(title, SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, screenWidth, screenHeight,
+-        (fullscreen ? SDL_WINDOW_FULLSCREEN : 0) | SDL_WINDOW_OPENGL);
+-
+-    SDL_PixelFormatEnumToMasks (SDL_PIXELFORMAT_ARGB8888,&screenBits,&r,&g,&b,&a);
+ 
+-    screen = SDL_CreateRGBSurface(0,screenWidth,screenHeight,screenBits,r,g,b,a);
++    screen = Jor_CreateSurface(screenWidth,screenHeight);
++    screenBuffer = Jor_CreateSurface(screenWidth,screenHeight);
+ 
+-    if(!screen)
+-    {
+-        printf("Unable to set %ix%ix%i video mode: %s\n", screenWidth, screenHeight, screenBits, SDL_GetError());
+-        exit(1);
+-    }
+-
+-    renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+-    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+-
+-    SDL_ShowCursor(SDL_DISABLE);
+-
+-    SDL_SetPaletteColors(screen->format->palette, gamepal, 0, 256);
+     memcpy(curpal, gamepal, sizeof(SDL_Color) * 256);
+-
+-    screenBuffer = SDL_CreateRGBSurface(0, screenWidth,
+-        screenHeight, 8, 0, 0, 0, 0);
+-    if(!screenBuffer)
+-    {
+-        printf("Unable to create screen buffer surface: %s\n", SDL_GetError());
+-        exit(1);
+-    }
+-    SDL_SetPaletteColors(screenBuffer->format->palette, gamepal, 0, 256);
+-
+-    texture = SDL_CreateTexture(renderer,
+-        SDL_PIXELFORMAT_ARGB8888,
+-        SDL_TEXTUREACCESS_STREAMING,
+-        screenWidth, screenHeight);
++    Jor_SetPalette(gamepal);
+ 
+     screenPitch = screen->pitch;
+     bufferPitch = screenBuffer->pitch;
+@@ -259,14 +205,7 @@
+ {
+     memcpy(curpal, palette, sizeof(SDL_Color) * 256);
+ 
+-    if(screenBits == 8)
+-        SDL_SetPaletteColors(screen->format->palette, palette, 0, 256);
+-    else
+-    {
+-        SDL_SetPaletteColors(screenBuffer->format->palette, palette, 0, 256);
+-        if (forceupdate)
+-            VH_UpdateScreen (screenBuffer);
+-    }
++    Jor_SetPalette(palette);
+ }
+ 
+ 
+diff -aruN a/id_vl.h b/id_vl.h
+--- a/id_vl.h
++++ b/id_vl.h
+@@ -14,8 +14,6 @@
+ 
+ extern SDL_Surface *screen, *screenBuffer;
+ extern SDL_Window *window;
+-extern SDL_Renderer *renderer;
+-extern SDL_Texture *texture;
+ 
+ extern  boolean  fullscreen;
+ extern  int16_t  screenWidth, screenHeight;
+diff -aruN a/jornada/SDL.h b/jornada/SDL.h
+--- a/jornada/SDL.h
++++ b/jornada/SDL.h
+@@ -0,0 +1,82 @@
++// The little of SDL 2 that Wolf4SDL needs, for the HP Jornada 680/690. See jornada.c.
++#ifndef JORNADA_SDL_H
++#define JORNADA_SDL_H
++
++#include <stdint.h>
++
++typedef uint8_t Uint8;
++typedef int16_t Sint16;
++typedef uint16_t Uint16;
++typedef int32_t Sint32;
++typedef uint32_t Uint32;
++
++typedef struct { Uint8 r, g, b, a; } SDL_Color;
++typedef struct { int w, h, pitch; void *pixels; } SDL_Surface;	// always 8 bit
++typedef struct SDL_Window SDL_Window;
++typedef struct SDL_Joystick SDL_Joystick;
++
++#define SDL_ALPHA_OPAQUE		255
++#define SDL_TEXTINPUTEVENT_TEXT_SIZE	32
++#define SDL_MUSTLOCK(s)			0
++#define SDL_LockSurface(s)		0
++#define SDL_UnlockSurface(s)		((void) 0)
++
++// numbers of the USB keyboard, as in SDL
++enum
++{
++    SDL_SCANCODE_UNKNOWN = 0,
++    SDL_SCANCODE_A = 4, SDL_SCANCODE_B, SDL_SCANCODE_C, SDL_SCANCODE_D, SDL_SCANCODE_E, SDL_SCANCODE_F,
++    SDL_SCANCODE_G, SDL_SCANCODE_H, SDL_SCANCODE_I, SDL_SCANCODE_J, SDL_SCANCODE_K, SDL_SCANCODE_L,
++    SDL_SCANCODE_M, SDL_SCANCODE_N, SDL_SCANCODE_O, SDL_SCANCODE_P, SDL_SCANCODE_Q, SDL_SCANCODE_R,
++    SDL_SCANCODE_S, SDL_SCANCODE_T, SDL_SCANCODE_U, SDL_SCANCODE_V, SDL_SCANCODE_W, SDL_SCANCODE_X,
++    SDL_SCANCODE_Y, SDL_SCANCODE_Z,
++    SDL_SCANCODE_1 = 30, SDL_SCANCODE_2, SDL_SCANCODE_3, SDL_SCANCODE_4, SDL_SCANCODE_5,
++    SDL_SCANCODE_6, SDL_SCANCODE_7, SDL_SCANCODE_8, SDL_SCANCODE_9, SDL_SCANCODE_0,
++    SDL_SCANCODE_RETURN = 40, SDL_SCANCODE_ESCAPE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_TAB,
++    SDL_SCANCODE_SPACE, SDL_SCANCODE_MINUS, SDL_SCANCODE_EQUALS, SDL_SCANCODE_LEFTBRACKET,
++    SDL_SCANCODE_RIGHTBRACKET, SDL_SCANCODE_BACKSLASH,
++    SDL_SCANCODE_SEMICOLON = 51, SDL_SCANCODE_APOSTROPHE, SDL_SCANCODE_GRAVE, SDL_SCANCODE_COMMA,
++    SDL_SCANCODE_PERIOD, SDL_SCANCODE_SLASH, SDL_SCANCODE_CAPSLOCK,
++    SDL_SCANCODE_F1 = 58, SDL_SCANCODE_F2, SDL_SCANCODE_F3, SDL_SCANCODE_F4, SDL_SCANCODE_F5,
++    SDL_SCANCODE_F6, SDL_SCANCODE_F7, SDL_SCANCODE_F8, SDL_SCANCODE_F9, SDL_SCANCODE_F10,
++    SDL_SCANCODE_F11, SDL_SCANCODE_F12, SDL_SCANCODE_PRINTSCREEN, SDL_SCANCODE_SCROLLLOCK,
++    SDL_SCANCODE_PAUSE, SDL_SCANCODE_INSERT, SDL_SCANCODE_HOME, SDL_SCANCODE_PAGEUP,
++    SDL_SCANCODE_DELETE, SDL_SCANCODE_END, SDL_SCANCODE_PAGEDOWN, SDL_SCANCODE_RIGHT,
++    SDL_SCANCODE_LEFT, SDL_SCANCODE_DOWN, SDL_SCANCODE_UP,
++    SDL_SCANCODE_KP_ENTER = 88, SDL_SCANCODE_KP_1, SDL_SCANCODE_KP_2, SDL_SCANCODE_KP_3,
++    SDL_SCANCODE_KP_4, SDL_SCANCODE_KP_5, SDL_SCANCODE_KP_6, SDL_SCANCODE_KP_7,
++    SDL_SCANCODE_KP_8, SDL_SCANCODE_KP_9, SDL_SCANCODE_KP_0, SDL_SCANCODE_KP_PERIOD,
++    SDL_SCANCODE_LCTRL = 224, SDL_SCANCODE_LSHIFT, SDL_SCANCODE_LALT, SDL_SCANCODE_LGUI,
++    SDL_SCANCODE_RCTRL, SDL_SCANCODE_RSHIFT, SDL_SCANCODE_RALT, SDL_SCANCODE_RGUI,
++    SDL_NUM_SCANCODES = 512
++};
++
++enum { SDL_QUIT = 1, SDL_KEYDOWN, SDL_KEYUP, SDL_TEXTINPUT };
++
++typedef struct
++{
++    int type;
++    struct { struct { int scancode; } keysym; } key;
++    struct { char text[2]; } text;
++} SDL_Event;
++
++// screen
++void Jor_SetPalette(const SDL_Color *pal);
++void Jor_Show(const SDL_Surface *s);		// draws what differs from the screen
++extern unsigned Jor_Shows, Jor_ShowTime;
++void Jor_GetShown(SDL_Surface *s);
++SDL_Surface *Jor_CreateSurface(int w, int h);
++void SDL_FreeSurface(SDL_Surface *s);
++void SDL_FillRect(SDL_Surface *s, const void *all, int color);
++void SDL_BlitSurface(SDL_Surface *from, const void *all, SDL_Surface *to, const void *all2);
++
++// keyboard
++int SDL_PollEvent(SDL_Event *ev);
++int SDL_WaitEvent(SDL_Event *ev);
++
++void Jor_Init(void);
++void Jor_Exit(void);
++void SDL_Delay(Uint32 ms);
++Uint32 SDL_GetTicks(void);
++
++#endif
+diff -aruN a/jornada/SDL_mixer.h b/jornada/SDL_mixer.h
+--- a/jornada/SDL_mixer.h
++++ b/jornada/SDL_mixer.h
+@@ -0,0 +1,20 @@
++// The little of SDL_mixer that Wolf4SDL needs. See jornada.c.
++#ifndef JORNADA_SDL_MIXER_H
++#define JORNADA_SDL_MIXER_H
++
++#include <pthread.h>
++#include "SDL.h"
++
++#define MIX_CHANNELS	8
++
++typedef struct { const Uint8 *data; int len; } Mix_Chunk;	// unsigned 8 bit, 7042 Hz
++
++// rate: of the output. extra: adds its own samples to the mix, 8 bit range << 6.
++void Mix_Start(int rate, void (*extra)(Sint32 *mix, int n), void (*finished)(int channel));
++int Mix_PlayChannel(int channel, Mix_Chunk *chunk, int loops);
++void Mix_HaltChannel(int channel);
++void Mix_SetPanning(int channel, int left, int right);
++int Mix_GroupAvailable(int group);
++int Mix_GroupOldest(int group);
++
++#endif
+diff -aruN a/jornada/jornada.c b/jornada/jornada.c
+--- a/jornada/jornada.c
++++ b/jornada/jornada.c
+@@ -0,0 +1,548 @@
++// Screen, keyboard and sound of the HP Jornada 680/690 for Wolf4SDL, in place of SDL.
++// Taken from our port of fbDOOM (i_video_jornada.c, i_dspsound.c, i_input_tty.c).
++//
++// This program is free software; you can redistribute it and/or modify it under the
++// terms of the GNU General Public License as published by the Free Software Foundation;
++// either version 2 of the License, or (at your option) any later version.
++
++#include <errno.h>
++#include <fcntl.h>
++#include <poll.h>
++#include <pthread.h>
++#include <signal.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <termios.h>
++#include <time.h>
++#include <unistd.h>
++#include <linux/fb.h>
++#include <linux/input-event-codes.h>
++#include <linux/kd.h>
++#include <linux/soundcard.h>
++#include <sys/ioctl.h>
++#include <sys/mman.h>
++#include <sys/resource.h>
++#include <sys/syscall.h>
++
++#include "SDL.h"
++#include "SDL_mixer.h"
++
++//
++// The screen: 640x240, 8 bit with the palette in the hardware. The video memory is slow, so only
++// pixels that changed are written. The game draws 320x200; that is doubled to 640, and every
++// fifth line is shown twice.
++//
++
++#define FB_W	640
++#define FB_H	240
++#define W	320
++#define H	200
++
++static Uint8 *fb;
++static int fd = -1;
++static int redraw = 1;
++static struct fb_var_screeninfo old_var;
++static Uint8 shown[W * H] __attribute__((aligned(4)));
++
++static void Fail(const char *what)
++{
++    Jor_Exit();
++    fprintf(stderr, "wolf3d: %s\n", what);
++    exit(1);
++}
++
++static void ScreenOn(void)
++{
++    struct fb_var_screeninfo v;
++    char *dev = getenv("FRAMEBUFFER");
++    int f = open(dev ? dev : "/dev/fb0", O_RDWR);
++
++    if (f < 0)
++	Fail("could not open the framebuffer");
++    // a plain file of the right size does for tests
++    if (ioctl(f, FBIOGET_VSCREENINFO, &v) == 0)
++    {
++	if (v.xres != FB_W || v.yres != FB_H)
++	    Fail("the screen is not 640x240");
++	old_var = v;
++	v.bits_per_pixel = 8;
++	v.yoffset = 0;
++	if (ioctl(f, FBIOPUT_VSCREENINFO, &v) != 0 || v.bits_per_pixel != 8)
++	    Fail("could not set the 8 bit mode of the screen");
++    }
++    fb = mmap(NULL, FB_W * FB_H, PROT_READ | PROT_WRITE, MAP_SHARED, f, 0);
++    if (fb == MAP_FAILED)
++    {
++	ioctl(f, FBIOPUT_VSCREENINFO, &old_var);
++	Fail("could not map the framebuffer");
++    }
++    fd = f;
++    memset(fb, 0, FB_W * FB_H);
++}
++
++static void ScreenOff(void)
++{
++    if (fd < 0)
++	return;
++    memset(fb, 0, FB_W * FB_H);
++    ioctl(fd, FBIOPUT_VSCREENINFO, &old_var);
++    close(fd);
++    fd = -1;
++}
++
++// two pixels a, b as a, a, b, b
++static inline uint32_t twice(uint32_t w)
++{
++    w = (w & 0xff) | (w & 0xff00) << 8;
++    return w | w << 8;
++}
++
++static void Row(int row, const uint32_t *in, const uint32_t *old)
++{
++    const uint32_t *end = in + W / 4;
++    uint32_t *d = (uint32_t *) (fb + row * FB_W);
++
++    for (; in < end; in++, old++, d += 2)
++    {
++	uint32_t w = *in, diff = redraw ? ~0u : w ^ *old;
++
++	if (diff == 0)
++	    continue;
++	if (diff & 0xffff)
++	    d[0] = twice(w);
++	if (diff >> 16)
++	    d[1] = twice(w >> 16);
++    }
++}
++
++unsigned Jor_Shows, Jor_ShowTime;	// how many pictures, how many us
++
++void Jor_Show(const SDL_Surface *s)
++{
++    struct timespec t0, t1;
++    const Uint8 *in = s->pixels;
++    Uint8 *old = shown;
++    int y, row = 0;
++
++    clock_gettime(CLOCK_MONOTONIC, &t0);
++    for (y = 0; y < H; y++, in += W, old += W)
++    {
++	Row(row++, (const uint32_t *) in, (const uint32_t *) old);
++	if (y % 5 == 4)
++	    Row(row++, (const uint32_t *) in, (const uint32_t *) old);
++	memcpy(old, in, W);
++    }
++    redraw = 0;
++    clock_gettime(CLOCK_MONOTONIC, &t1);
++    Jor_ShowTime += (t1.tv_sec - t0.tv_sec) * 1000000 + (t1.tv_nsec - t0.tv_nsec) / 1000;
++    Jor_Shows++;
++}
++
++void Jor_GetShown(SDL_Surface *s)
++{
++    memcpy(s->pixels, shown, W * H);
++}
++
++void Jor_SetPalette(const SDL_Color *pal)
++{
++    static uint16_t c[3][256];
++    struct fb_cmap map = { 0, 256, c[0], c[1], c[2], NULL };
++    int i;
++
++    for (i = 0; i < 256; i++)
++    {
++	c[0][i] = pal[i].r * 0x101;
++	c[1][i] = pal[i].g * 0x101;
++	c[2][i] = pal[i].b * 0x101;
++    }
++    if (fd >= 0)
++	ioctl(fd, FBIOPUTCMAP, &map);
++}
++
++SDL_Surface *Jor_CreateSurface(int w, int h)
++{
++    SDL_Surface *s = malloc(sizeof(*s));
++
++    if (s == NULL || (s->pixels = calloc(h, w)) == NULL)
++	Fail("out of memory");
++    s->w = s->pitch = w;
++    s->h = h;
++    return s;
++}
++
++void SDL_FreeSurface(SDL_Surface *s)
++{
++    if (s != NULL)
++	free(s->pixels);
++    free(s);
++}
++
++void SDL_FillRect(SDL_Surface *s, const void *all, int color)
++{
++    memset(s->pixels, color, s->pitch * s->h);
++}
++
++void SDL_BlitSurface(SDL_Surface *from, const void *all, SDL_Surface *to, const void *all2)
++{
++    memcpy(to->pixels, from->pixels, to->pitch * to->h);
++}
++
++//
++// The keyboard: the key codes of the console (medium raw mode)
++//
++
++static const Uint8 usb[128] =
++{
++    [KEY_A] = SDL_SCANCODE_A, [KEY_B] = SDL_SCANCODE_B, [KEY_C] = SDL_SCANCODE_C, [KEY_D] = SDL_SCANCODE_D,
++    [KEY_E] = SDL_SCANCODE_E, [KEY_F] = SDL_SCANCODE_F, [KEY_G] = SDL_SCANCODE_G, [KEY_H] = SDL_SCANCODE_H,
++    [KEY_I] = SDL_SCANCODE_I, [KEY_J] = SDL_SCANCODE_J, [KEY_K] = SDL_SCANCODE_K, [KEY_L] = SDL_SCANCODE_L,
++    [KEY_M] = SDL_SCANCODE_M, [KEY_N] = SDL_SCANCODE_N, [KEY_O] = SDL_SCANCODE_O, [KEY_P] = SDL_SCANCODE_P,
++    [KEY_Q] = SDL_SCANCODE_Q, [KEY_R] = SDL_SCANCODE_R, [KEY_S] = SDL_SCANCODE_S, [KEY_T] = SDL_SCANCODE_T,
++    [KEY_U] = SDL_SCANCODE_U, [KEY_V] = SDL_SCANCODE_V, [KEY_W] = SDL_SCANCODE_W, [KEY_X] = SDL_SCANCODE_X,
++    [KEY_Y] = SDL_SCANCODE_Y, [KEY_Z] = SDL_SCANCODE_Z,
++    [KEY_1] = SDL_SCANCODE_1, [KEY_2] = SDL_SCANCODE_2, [KEY_3] = SDL_SCANCODE_3, [KEY_4] = SDL_SCANCODE_4,
++    [KEY_5] = SDL_SCANCODE_5, [KEY_6] = SDL_SCANCODE_6, [KEY_7] = SDL_SCANCODE_7, [KEY_8] = SDL_SCANCODE_8,
++    [KEY_9] = SDL_SCANCODE_9, [KEY_0] = SDL_SCANCODE_0,
++    [KEY_ENTER] = SDL_SCANCODE_RETURN, [KEY_ESC] = SDL_SCANCODE_ESCAPE, [KEY_BACKSPACE] = SDL_SCANCODE_BACKSPACE,
++    [KEY_TAB] = SDL_SCANCODE_TAB, [KEY_SPACE] = SDL_SCANCODE_SPACE, [KEY_MINUS] = SDL_SCANCODE_MINUS,
++    [KEY_EQUAL] = SDL_SCANCODE_EQUALS, [KEY_LEFTBRACE] = SDL_SCANCODE_LEFTBRACKET,
++    [KEY_RIGHTBRACE] = SDL_SCANCODE_RIGHTBRACKET, [KEY_BACKSLASH] = SDL_SCANCODE_BACKSLASH,
++    [KEY_SEMICOLON] = SDL_SCANCODE_SEMICOLON, [KEY_APOSTROPHE] = SDL_SCANCODE_APOSTROPHE,
++    [KEY_GRAVE] = SDL_SCANCODE_GRAVE, [KEY_COMMA] = SDL_SCANCODE_COMMA, [KEY_DOT] = SDL_SCANCODE_PERIOD,
++    [KEY_SLASH] = SDL_SCANCODE_SLASH, [KEY_CAPSLOCK] = SDL_SCANCODE_CAPSLOCK,
++    [KEY_F1] = SDL_SCANCODE_F1, [KEY_F2] = SDL_SCANCODE_F2, [KEY_F3] = SDL_SCANCODE_F3, [KEY_F4] = SDL_SCANCODE_F4,
++    [KEY_F5] = SDL_SCANCODE_F5, [KEY_F6] = SDL_SCANCODE_F6, [KEY_F7] = SDL_SCANCODE_F7, [KEY_F8] = SDL_SCANCODE_F8,
++    [KEY_F9] = SDL_SCANCODE_F9, [KEY_F10] = SDL_SCANCODE_F10, [KEY_F11] = SDL_SCANCODE_F11, [KEY_F12] = SDL_SCANCODE_F12,
++    [KEY_PAUSE] = SDL_SCANCODE_PAUSE, [KEY_INSERT] = SDL_SCANCODE_INSERT, [KEY_DELETE] = SDL_SCANCODE_DELETE,
++    [KEY_HOME] = SDL_SCANCODE_HOME, [KEY_END] = SDL_SCANCODE_END, [KEY_PAGEUP] = SDL_SCANCODE_PAGEUP,
++    [KEY_PAGEDOWN] = SDL_SCANCODE_PAGEDOWN, [KEY_UP] = SDL_SCANCODE_UP, [KEY_DOWN] = SDL_SCANCODE_DOWN,
++    [KEY_LEFT] = SDL_SCANCODE_LEFT, [KEY_RIGHT] = SDL_SCANCODE_RIGHT,
++    // the arrows of the Jornada are the ones of the keypad
++    [KEY_KP8] = SDL_SCANCODE_UP, [KEY_KP2] = SDL_SCANCODE_DOWN, [KEY_KP4] = SDL_SCANCODE_LEFT,
++    [KEY_KP6] = SDL_SCANCODE_RIGHT, [KEY_KP7] = SDL_SCANCODE_HOME, [KEY_KP1] = SDL_SCANCODE_END,
++    [KEY_KP9] = SDL_SCANCODE_PAGEUP, [KEY_KP3] = SDL_SCANCODE_PAGEDOWN, [KEY_KPENTER] = SDL_SCANCODE_RETURN,
++    [KEY_LEFTCTRL] = SDL_SCANCODE_LCTRL, [KEY_LEFTSHIFT] = SDL_SCANCODE_LSHIFT, [KEY_LEFTALT] = SDL_SCANCODE_LALT,
++    [KEY_RIGHTCTRL] = SDL_SCANCODE_LCTRL, [KEY_RIGHTSHIFT] = SDL_SCANCODE_LSHIFT, [KEY_RIGHTALT] = SDL_SCANCODE_LALT,
++};
++
++static const char plain[] = "\0\0331234567890-=\b\tqwertyuiop[]\r\0asdfghjkl;'`\0\\zxcvbnm,./\0*\0 ";
++static const char upper[] = "\0\033!@#$%^&*()_+\b\tQWERTYUIOP{}\r\0ASDFGHJKL:\"~\0|ZXCVBNM<>?\0*\0 ";
++
++static int kb = -1, old_kb = -1, old_kd = -1, kb_eof;
++static struct termios old_term;
++
++static void KeyboardOff(void)
++{
++    if (kb < 0)
++	return;
++    if (old_kb != -1)
++    {
++	ioctl(kb, KDSKBMODE, old_kb);
++	tcsetattr(kb, TCSAFLUSH, &old_term);
++    }
++    ScreenOff();		// before the console draws again
++    if (old_kd != -1)
++	ioctl(kb, KDSETMODE, old_kd);
++    fcntl(kb, F_SETFL, fcntl(kb, F_GETFL) & ~O_NONBLOCK);
++    kb = -1;
++}
++
++void Jor_Exit(void)
++{
++    KeyboardOff();
++    ScreenOff();
++}
++
++// A keyboard left in the medium raw mode would be of no use to the shell
++static void Killed(int sig)
++{
++    Jor_Exit();
++    signal(sig, SIG_DFL);
++    raise(sig);
++}
++
++static void KeyboardOn(void)
++{
++    static const int sigs[] = { SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT };
++    struct termios t;
++    unsigned i;
++
++    if (ioctl(0, KDGKBMODE, &old_kb) == 0 && tcgetattr(0, &old_term) == 0)
++    {
++	t = old_term;
++	t.c_iflag = 0;
++	t.c_lflag &= ~(ICANON | ECHO | ISIG);
++	t.c_cc[VMIN] = 0;
++	t.c_cc[VTIME] = 0;
++	kb = 0;
++	for (i = 0; i < sizeof(sigs) / sizeof(sigs[0]); i++)
++	    signal(sigs[i], Killed);
++	tcsetattr(0, TCSAFLUSH, &t);
++	ioctl(0, KDSKBMODE, K_MEDIUMRAW);
++	if (ioctl(0, KDGETMODE, &old_kd) != 0)
++	    old_kd = -1;
++	ioctl(0, KDSETMODE, KD_GRAPHICS);	// no cursor and no text over the picture
++    }
++    else
++    {
++	old_kb = -1;
++	if (getenv("FRAMEBUFFER") == NULL)
++	    Fail("start it on a console of the Jornada, not over the network");
++	kb = 0;					// tests: key codes from a file or a pipe
++    }
++    fcntl(0, F_SETFL, fcntl(0, F_GETFL) | O_NONBLOCK);
++}
++
++int SDL_PollEvent(SDL_Event *ev)
++{
++    static int shift, text;
++    unsigned char c, more[2];
++    int down, code;
++
++    if (text)
++    {
++	ev->type = SDL_TEXTINPUT;
++	ev->key.keysym.scancode = 0;
++	ev->text.text[0] = text;
++	ev->text.text[1] = 0;
++	text = 0;
++	return 1;
++    }
++    for (;;)
++    {
++	int n = kb < 0 ? 0 : read(kb, &c, 1);
++
++	if (n < 1)
++	{
++	    kb_eof = n == 0 && old_kb == -1;
++	    return 0;
++	}
++	down = !(c & 0x80);
++	code = c & 0x7f;
++	if (code == 0)			// codes above 127 have two more bytes
++	{
++	    read(kb, more, 2);
++	    continue;
++	}
++	if (code == KEY_LEFTSHIFT || code == KEY_RIGHTSHIFT)
++	    shift = down;
++	if (usb[code] == 0)
++	    continue;
++	ev->type = down ? SDL_KEYDOWN : SDL_KEYUP;
++	ev->key.keysym.scancode = usb[code];
++	if (down && code < (int) sizeof(plain) - 1)
++	{
++	    text = (shift ? upper : plain)[code];
++	    if (text < ' ')
++		text = 0;
++	}
++	return 1;
++    }
++}
++
++int SDL_WaitEvent(SDL_Event *ev)
++{
++    struct pollfd p = { kb, POLLIN, 0 };
++
++    if (kb_eof)
++	SDL_Delay(10);
++    else
++	poll(&p, 1, 1000);
++    return 1;
++}
++
++//
++// The sound: the OSS /dev/dsp. A thread mixes and blocks in write(), so slow frames do not
++// break the sound. Without the device it only keeps the time: the game waits for sounds to end.
++//
++
++#define SRC_RATE	7042
++#define FRAG_BITS	8		// 256 samples, 23 ms at 11025 Hz
++#define FRAGS		3
++#define CHUNK		(1 << FRAG_BITS)
++#define FREE_CHANNEL	2		// 0 and 1 are for the weapon and the bosses
++
++static struct channel
++{
++    const Uint8 *data;		// NULL when nothing plays
++    uint32_t pos, end, vol;	// 16.16; 0..64
++    uint32_t started;
++} chan[MIX_CHANNELS];
++
++static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
++static int dsp = -1, out_rate, dsp_file;
++static void (*add_extra)(Sint32 *, int);
++static void (*channel_finished)(int);
++
++static void *Mixer(void *arg)
++{
++    static Sint32 mix[CHUNK];
++    static Uint8 out[CHUNK];
++    uint32_t step = (SRC_RATE << 16) / out_rate;
++    int i, c, n;
++
++    setpriority(PRIO_PROCESS, syscall(SYS_gettid), -10);
++    for (;;)
++    {
++	memset(mix, 0, sizeof(mix));
++	pthread_mutex_lock(&lock);
++	for (c = 0; c < MIX_CHANNELS; c++)
++	{
++	    struct channel *ch = &chan[c];
++	    const Uint8 *data = ch->data;
++	    uint32_t pos = ch->pos, end = ch->end;
++	    int vol = ch->vol;
++
++	    if (data == NULL)
++		continue;
++	    for (i = 0; i < CHUNK && pos < end; i++, pos += step)
++		mix[i] += (Sint16) (data[pos >> 16] - 128) * (Sint16) vol;
++	    ch->pos = pos;
++	    if (pos >= end)
++	    {
++		ch->data = NULL;
++		channel_finished(c);
++	    }
++	}
++	pthread_mutex_unlock(&lock);
++	add_extra(mix, CHUNK);
++	if (dsp < 0)
++	{
++	    SDL_Delay(CHUNK * 1000 / out_rate);
++	    continue;
++	}
++	for (i = 0; i < CHUNK; i++)
++	{
++	    int v = (mix[i] >> 6) + 128;
++	    out[i] = v < 0 ? 0 : v > 255 ? 255 : v;
++	}
++	if (dsp_file)			// tests: a file does not make us wait
++	    SDL_Delay(CHUNK * 1000 / out_rate);
++	for (i = 0; i < CHUNK; i += n)
++	    if ((n = write(dsp, out + i, CHUNK - i)) <= 0)
++	    {
++		dsp = -1;
++		break;
++	    }
++    }
++    return NULL;
++}
++
++void Mix_Start(int rate, void (*extra)(Sint32 *, int), void (*finished)(int))
++{
++    pthread_t thread;
++    sigset_t all, old;
++    int v;
++
++    add_extra = extra;
++    channel_finished = finished;
++    // not blocking: the radio may be playing on another console
++    if (getenv("WOLF_NOSOUND") == NULL)
++	dsp = open(getenv("DSP") ? getenv("DSP") : "/dev/dsp", O_WRONLY | O_NONBLOCK);
++    dsp_file = getenv("DSP") != NULL;
++    if (dsp >= 0)
++    {
++	fcntl(dsp, F_SETFL, fcntl(dsp, F_GETFL) & ~O_NONBLOCK);
++	v = FRAGS << 16 | FRAG_BITS;
++	ioctl(dsp, SNDCTL_DSP_SETFRAGMENT, &v);
++	v = AFMT_U8;
++	ioctl(dsp, SNDCTL_DSP_SETFMT, &v);
++	v = 1;
++	ioctl(dsp, SNDCTL_DSP_CHANNELS, &v);
++	v = rate;
++	ioctl(dsp, SNDCTL_DSP_SPEED, &v);
++    }
++    out_rate = rate;
++    // signals are for the main thread, it restores the screen
++    sigfillset(&all);
++    pthread_sigmask(SIG_BLOCK, &all, &old);
++    if (pthread_create(&thread, NULL, Mixer, NULL) != 0)
++	Fail("could not start the sound");
++    pthread_sigmask(SIG_SETMASK, &old, NULL);
++}
++
++int Mix_PlayChannel(int c, Mix_Chunk *chunk, int loops)
++{
++    static uint32_t count;
++
++    if (c < 0 || c >= MIX_CHANNELS)
++	return -1;
++    pthread_mutex_lock(&lock);
++    chan[c].pos = 0;
++    // 16.16 has room for 65535 samples, 9 seconds
++    chan[c].end = (uint32_t) (chunk->len > 65535 ? 65535 : chunk->len) << 16;
++    chan[c].started = ++count;
++    chan[c].data = chunk->data;
++    pthread_mutex_unlock(&lock);
++    return c;
++}
++
++void Mix_HaltChannel(int which)
++{
++    int c;
++
++    pthread_mutex_lock(&lock);
++    for (c = 0; c < MIX_CHANNELS; c++)
++	if ((which == -1 || which == c) && chan[c].data != NULL)
++	{
++	    chan[c].data = NULL;
++	    channel_finished(c);
++	}
++    pthread_mutex_unlock(&lock);
++}
++
++void Mix_SetPanning(int c, int left, int right)
++{
++    if (c >= 0 && c < MIX_CHANNELS)
++	chan[c].vol = (left + right) >> 3;	// one speaker: 255 + 255 -> 63
++}
++
++int Mix_GroupAvailable(int group)
++{
++    int c;
++
++    for (c = FREE_CHANNEL; c < MIX_CHANNELS; c++)
++	if (chan[c].data == NULL)
++	    return c;
++    return -1;
++}
++
++int Mix_GroupOldest(int group)
++{
++    int c, best = FREE_CHANNEL;
++
++    for (c = FREE_CHANNEL + 1; c < MIX_CHANNELS; c++)
++	if (chan[c].started < chan[best].started)
++	    best = c;
++    return best;
++}
++
++//
++// The rest
++//
++
++static struct timespec start;
++
++Uint32 SDL_GetTicks(void)
++{
++    struct timespec t;
++
++    clock_gettime(CLOCK_MONOTONIC, &t);
++    return (t.tv_sec - start.tv_sec) * 1000 + (t.tv_nsec - start.tv_nsec) / 1000000;
++}
++
++void SDL_Delay(Uint32 ms)
++{
++    struct timespec t = { ms / 1000, ms % 1000 * 1000000 };
++
++    nanosleep(&t, NULL);
++}
++
++void Jor_Init(void)
++{
++    clock_gettime(CLOCK_MONOTONIC, &start);
++    atexit(Jor_Exit);
++    KeyboardOn();		// first, it stops the console from drawing
++    ScreenOn();
++}
+diff -aruN a/jornada/opl.c b/jornada/opl.c
+--- a/jornada/opl.c
++++ b/jornada/opl.c
+@@ -0,0 +1,413 @@
++/*
++ *  The OPL2 of the AdLib card for a slow CPU without floating point: a HP Jornada 690/680.
++ *
++ *  Copyright (C) 2002-2010  The DOSBox Team (dbopl.cpp)
++ *  Copyright (C) 2026  Anton Isaiev
++ *
++ *  This program is free software; you can redistribute it and/or modify
++ *  it under the terms of the GNU General Public License as published by
++ *  the Free Software Foundation; either version 2 of the License, or
++ *  (at your option) any later version.
++ *
++ *  This program is distributed in the hope that it will be useful,
++ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
++ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ *  GNU General Public License for more details.
++ */
++
++// This is dbopl.cpp of DOSBox (WAVE_TABLEMUL) in C, without the OPL3 and the percussion, which the
++// game does not use. The output is the same to the bit. The tables come ready from the PC, and an
++// operator makes a run of samples at once, so that its state stays in registers.
++
++#include <string.h>
++#include "opl.h"
++#include "opltab.h"
++
++#define WAVE_SH		22
++#define LFO_MAX		(256 << 12)
++#define ENV_MAX		511
++#define ENV_LIMIT	384		// silent from here on
++#define RATE_SH		24
++#define RUN		64		// an LFO step takes at most 57 samples
++
++enum { OFF, RELEASE, SUSTAIN, DECAY, ATTACK };
++enum { R_KSR = 0x10, R_SUSTAIN = 0x20, R_VIBRATO = 0x40 };
++
++struct op
++{
++    const int16_t *wave;
++    uint32_t mask, start;
++    uint32_t index, add;		// phase and its step
++    uint32_t vibrato;
++    uint32_t freq_mul;
++    uint32_t rate[5];			// how fast the envelope moves in each state
++    uint32_t rate_index;
++    int32_t volume, total, sustain;
++    uint8_t vib_strength, tremolo, ksr, state, key;
++    uint8_t r20, r40, r60, r80, re0;
++};
++
++static struct chan
++{
++    struct op op[2];
++    uint32_t data;			// frequency, octave and what follows from them
++    int32_t old[2];
++    uint8_t shift, am, rb0, rc0;
++} chan[9];
++
++static uint32_t lfo;
++static uint8_t vib_index, trem_index, vib_shift, trem_value, r08, wave_mask;
++static int32_t vib_sign;
++
++static void Rates(struct op *o, int which)
++{
++    int a = o->r60 >> 4, d = o->r60 & 15, r = o->r80 & 15;
++
++    if (which & 1)
++	o->rate[ATTACK] = a ? opl_attack[a * 4 + o->ksr] : 0;
++    if (which & 2)
++	o->rate[DECAY] = d ? opl_linear[d * 4 + o->ksr] : 0;
++    if (which & 4)
++	o->rate[RELEASE] = r ? opl_linear[r * 4 + o->ksr] : 0;
++    o->rate[SUSTAIN] = o->r20 & R_SUSTAIN ? 0 : o->rate[RELEASE];
++}
++
++static void NewKsr(struct op *o, uint32_t data)
++{
++    int ksr = data >> 24;
++
++    if (!(o->r20 & R_KSR))
++	ksr >>= 2;
++    if (ksr != o->ksr)
++    {
++	o->ksr = ksr;
++	Rates(o, 7);
++    }
++}
++
++static void Attenuation(struct op *o, uint32_t data)
++{
++    static const uint8_t shift[4] = { 31, 1, 2, 0 };
++
++    o->total = ((o->r40 & 0x3f) << 2) + ((data >> 16 & 0xff) >> shift[o->r40 >> 6]);
++}
++
++static void Frequency(struct op *o, uint32_t data)
++{
++    uint32_t freq = data & 1023, block = data >> 10 & 0xff;
++
++    block &= 7;
++    o->add = (freq << block) * o->freq_mul;
++    o->vib_strength = o->r20 & R_VIBRATO ? freq >> 7 : 0;
++    o->vibrato = (o->vib_strength << block) * o->freq_mul;
++}
++
++static void ChanFrequency(struct chan *c)
++{
++    uint32_t data = c->data & 0xffff, change;
++    uint32_t key = (data & 0x1c00) >> 9 | (r08 & 0x40 ? data >> 8 & 1 : data >> 9 & 1);
++    int i;
++
++    data |= key << 24 | (uint32_t) opl_ksl[data >> 6 & 127] << 16;
++    change = c->data ^ data;
++    c->data = data;
++    for (i = 0; i < 2; i++)
++    {
++	Frequency(&c->op[i], data);
++	if (change & 0xff0000)
++	    Attenuation(&c->op[i], data);
++	if (change & 0xff000000)
++	    NewKsr(&c->op[i], data);
++    }
++}
++
++static void Key(struct op *o, int on)
++{
++    if (on && !o->key)
++    {
++	o->index = o->start;
++	o->rate_index = 0;
++	o->state = ATTACK;
++    }
++    else if (!on && o->state != OFF)
++	o->state = RELEASE;
++    o->key = on;
++}
++
++static void WriteOp(struct chan *c, struct op *o, int what, uint8_t val)
++{
++    uint8_t change;
++
++    switch (what)
++    {
++    case 0x20:
++	change = o->r20 ^ val;
++	o->r20 = val;
++	o->tremolo = val & 0x80 ? 0xff : 0;
++	if (change & R_KSR)
++	    NewKsr(o, c->data);
++	Rates(o, 0);
++	if (change & (15 | R_VIBRATO))
++	{
++	    o->freq_mul = opl_freq_mul[val & 15];
++	    Frequency(o, c->data);
++	}
++	break;
++    case 0x40:
++	o->r40 = val;
++	Attenuation(o, c->data);
++	break;
++    case 0x60:
++	o->r60 = val;
++	Rates(o, 3);
++	break;
++    case 0x80:
++	o->r80 = val;
++	val >>= 4;
++	val |= (val + 1) & 16;		// 15 is 31
++	o->sustain = val << 4;
++	Rates(o, 4);
++	break;
++    case 0xe0:
++	if (val == o->re0)
++	    break;
++	o->re0 = val;
++	val &= wave_mask;
++	o->wave = opl_wave + opl_wave_base[val];
++	o->mask = opl_wave_mask[val];
++	o->start = (uint32_t) opl_wave_start[val] << WAVE_SH;
++	break;
++    }
++}
++
++void Opl_Write(unsigned reg, uint8_t val)
++{
++    unsigned what = reg & 0xe0, n = reg & 0x1f;
++    struct chan *c;
++    uint32_t change;
++
++    if (what >= 0x20 && what <= 0x80 || what == 0xe0)
++    {
++	if (n >= 24 || (n & 7) >= 6)
++	    return;
++	c = &chan[(n >> 3) * 3 + (n & 7) % 3];
++	WriteOp(c, &c->op[(n & 7) / 3], what, val);
++	return;
++    }
++    if (reg == 0x01)
++	wave_mask = val & 0x20 ? 3 : 0;
++    else if (reg == 0x08)
++	r08 = val;
++    if (reg < 0xa0 || (reg & 15) > 8)		// 0xbd: percussion and deeper LFOs, not used
++	return;
++    c = &chan[reg & 15];
++    switch (reg & 0xf0)
++    {
++    case 0xa0:
++	change = (c->data ^ val) & 0xff;
++	if (change)
++	{
++	    c->data ^= change;
++	    ChanFrequency(c);
++	}
++	break;
++    case 0xb0:
++	change = (c->data ^ val << 8) & 0x1f00;
++	if (change)
++	{
++	    c->data ^= change;
++	    ChanFrequency(c);
++	}
++	if ((val ^ c->rb0) & 0x20)
++	{
++	    c->rb0 = val;
++	    Key(&c->op[0], val & 0x20);
++	    Key(&c->op[1], val & 0x20);
++	}
++	break;
++    case 0xc0:
++	c->rc0 = val;
++	c->shift = val >> 1 & 7 ? 9 - (val >> 1 & 7) : 31;
++	c->am = val & 1;
++	break;
++    }
++}
++
++void Opl_Init(void)
++{
++    int i;
++
++    memset(chan, 0, sizeof(chan));
++    lfo = vib_index = trem_index = r08 = wave_mask = 0;
++    for (i = 0; i < 18; i++)
++    {
++	struct op *o = &chan[i / 2].op[i & 1];
++
++	o->volume = ENV_MAX;
++	o->re0 = 0xff;
++	o->freq_mul = opl_freq_mul[0];
++    }
++    for (i = 0; i < 9; i++)
++	chan[i].shift = 31;
++    for (i = 0x20; i < 256; i++)
++	Opl_Write(i, 0);
++}
++
++static inline int Silent(const struct op *o)
++{
++    return o->total + o->volume >= ENV_LIMIT && (o->state == OFF || o->rate[o->state] == 0);
++}
++
++// The envelope has come to a new level or a new state. Returns the volume of this sample.
++static __attribute__((noinline)) int Envelope(struct op *o, uint32_t *index)
++{
++    int change = *index >> RATE_SH, vol = o->volume;
++
++    *index &= (1 << RATE_SH) - 1;
++    switch (o->state)
++    {
++    case OFF:
++	return ENV_MAX;
++    case ATTACK:
++	if (!change)
++	    return vol;
++	vol += (~vol * change) >> 3;
++	if (vol < 0)
++	{
++	    vol = 0;
++	    *index = 0;
++	    o->state = DECAY;
++	}
++	break;
++    case DECAY:
++	vol += change;
++	if (vol >= o->sustain)
++	{
++	    if (vol >= ENV_MAX)
++	    {
++		vol = ENV_MAX;
++		o->state = OFF;
++		break;
++	    }
++	    *index = 0;
++	    o->state = SUSTAIN;
++	}
++	break;
++    case SUSTAIN:
++	if (o->r20 & R_SUSTAIN)
++	    return vol;
++	// fall through
++    case RELEASE:
++	vol += change;
++	if (vol >= ENV_MAX)
++	{
++	    vol = ENV_MAX;
++	    o->state = OFF;
++	}
++	break;
++    }
++    return o->volume = vol;
++}
++
++// The loop of both operators. SAMPLE gets the phase in i and leaves the sample in s
++#define OPERATOR(BEFORE, AFTER)								\
++    const int16_t *wave = o->wave;							\
++    uint32_t mask = o->mask, phase = o->index, step = o->add;				\
++    uint32_t env = o->rate_index, env_step = o->state == OFF ? 0 : o->rate[o->state];	\
++    uint32_t limit = 0;		/* the first sample looks at the state in any case */	\
++    int level = o->total + (trem_value & o->tremolo), vol = 0, i, s;			\
++											\
++    if (o->vib_strength >> vib_shift)							\
++	step += ((int32_t) (o->vibrato >> vib_shift) ^ vib_sign) - vib_sign;		\
++    for (; n > 0; n--)									\
++    {											\
++	env += env_step;								\
++	if (env >= limit)								\
++	{										\
++	    int state = o->state;							\
++											\
++	    vol = level + Envelope(o, &env);						\
++	    limit = 1 << RATE_SH;							\
++	    if (o->state != state)							\
++	    {										\
++		env_step = o->state == OFF ? 0 : o->rate[o->state];			\
++		limit = 0;								\
++	    }										\
++	}										\
++	phase += step;									\
++	BEFORE;										\
++	s = 0;										\
++	if (vol < ENV_LIMIT)								\
++	    s = (wave[i & mask] * opl_mul[vol]) >> 16;					\
++	AFTER;										\
++    }											\
++    o->index = phase;									\
++    o->rate_index = env
++
++// The first operator is modulated by its own last two samples
++static void First(struct chan *c, int32_t *out, int n)
++{
++    struct op *o = &c->op[0];
++    int old0 = c->old[0], old1 = c->old[1], shift = c->shift;
++
++    OPERATOR(i = (phase >> WAVE_SH) + ((uint32_t) (old0 + old1) >> shift),
++	*out++ = old0 = old1; old1 = s);
++    c->old[0] = old0;
++    c->old[1] = old1;
++}
++
++static void Second(struct op *o, const int32_t *mod, int32_t *out, int n)
++{
++    OPERATOR(i = (phase >> WAVE_SH) + *mod++, *out++ += s);
++}
++
++static void Second_AM(struct op *o, int32_t *out, int n)
++{
++    OPERATOR(i = phase >> WAVE_SH, *out++ += s);
++}
++
++void Opl_Add(int32_t *out, int n)
++{
++    int32_t mod[RUN];
++    int count, i;
++    struct chan *c;
++
++    while (n > 0)
++    {
++	vib_sign = opl_vibrato[vib_index >> 2] >> 7;
++	vib_shift = (opl_vibrato[vib_index >> 2] & 7) + 1;
++	trem_value = opl_tremolo[trem_index] >> 2;
++	count = (LFO_MAX - lfo + opl_lfo_add - 1) / opl_lfo_add;
++	if (count > n)
++	{
++	    count = n;
++	    lfo += count * opl_lfo_add;
++	}
++	else
++	{
++	    lfo = (lfo + count * opl_lfo_add) & (LFO_MAX - 1);
++	    vib_index = (vib_index + 1) & 31;
++	    if (++trem_index == sizeof(opl_tremolo))
++		trem_index = 0;
++	}
++	for (c = chan; c < chan + 9; c++)
++	{
++	    if (Silent(&c->op[1]) && (!c->am || Silent(&c->op[0])))
++	    {
++		c->old[0] = c->old[1] = 0;
++		continue;
++	    }
++	    First(c, mod, count);
++	    if (c->am)
++	    {
++		for (i = 0; i < count; i++)
++		    out[i] += mod[i];
++		Second_AM(&c->op[1], out, count);
++	    }
++	    else
++		Second(&c->op[1], mod, out, count);
++	}
++	out += count;
++	n -= count;
++    }
++}
+diff -aruN a/jornada/opl.h b/jornada/opl.h
+--- a/jornada/opl.h
++++ b/jornada/opl.h
+@@ -0,0 +1,11 @@
++// The OPL2 of the AdLib card, see opl.c
++#ifndef OPL_H
++#define OPL_H
++#include <stdint.h>
++
++#define OPL_RATE	11025		// the tables in opltab.h are for this rate
++
++void Opl_Init(void);
++void Opl_Write(unsigned reg, uint8_t val);
++void Opl_Add(int32_t *out, int n);	// adds n samples; one channel is within -4084..4084
++#endif
+diff -aruN a/jornada/opltab.h b/jornada/opltab.h
+--- a/jornada/opltab.h
++++ b/jornada/opltab.h
+@@ -0,0 +1,329 @@
++// made by opl/gen.cpp from the tables of dbopl.cpp (DOSBox, GPL 2 or later) for 11025 Hz
++
++static const int16_t opl_wave[2560] =
++{
++    -12, -37, -62, -87, -112, -137, -162, -187, -212, -237, -262, -287,
++    -312, -337, -362, -387, -412, -437, -462, -487, -512, -537, -562, -586,
++    -611, -636, -661, -685, -710, -735, -759, -784, -809, -833, -858, -882,
++    -907, -931, -955, -980, -1004, -1028, -1052, -1077, -1101, -1125, -1149, -1173,
++    -1197, -1221, -1245, -1269, -1292, -1316, -1340, -1364, -1387, -1411, -1434, -1458,
++    -1481, -1504, -1528, -1551, -1574, -1597, -1620, -1643, -1666, -1689, -1712, -1734,
++    -1757, -1780, -1802, -1825, -1847, -1869, -1891, -1914, -1936, -1958, -1980, -2002,
++    -2023, -2045, -2067, -2088, -2110, -2131, -2153, -2174, -2195, -2216, -2237, -2258,
++    -2279, -2300, -2320, -2341, -2361, -2382, -2402, -2422, -2442, -2462, -2482, -2502,
++    -2522, -2542, -2561, -2581, -2600, -2619, -2638, -2658, -2677, -2695, -2714, -2733,
++    -2751, -2770, -2788, -2806, -2825, -2843, -2861, -2878, -2896, -2914, -2931, -2949,
++    -2966, -2983, -3000, -3017, -3034, -3051, -3067, -3084, -3100, -3116, -3132, -3149,
++    -3164, -3180, -3196, -3211, -3227, -3242, -3257, -3272, -3287, -3302, -3317, -3331,
++    -3346, -3360, -3374, -3388, -3402, -3416, -3430, -3443, -3457, -3470, -3483, -3496,
++    -3509, -3522, -3534, -3547, -3559, -3571, -3583, -3595, -3607, -3619, -3630, -3642,
++    -3653, -3664, -3675, -3686, -3697, -3707, -3718, -3728, -3738, -3748, -3758, -3768,
++    -3777, -3787, -3796, -3805, -3814, -3823, -3832, -3841, -3849, -3857, -3865, -3873,
++    -3881, -3889, -3897, -3904, -3911, -3918, -3925, -3932, -3939, -3945, -3952, -3958,
++    -3964, -3970, -3976, -3982, -3987, -3992, -3998, -4003, -4007, -4012, -4017, -4021,
++    -4025, -4030, -4034, -4037, -4041, -4045, -4048, -4051, -4054, -4057, -4060, -4063,
++    -4065, -4067, -4069, -4071, -4073, -4075, -4077, -4078, -4079, -4080, -4081, -4082,
++    -4083, -4083, -4083, -4083, -4083, -4083, -4083, -4083, -4082, -4081, -4080, -4079,
++    -4078, -4077, -4075, -4073, -4071, -4069, -4067, -4065, -4063, -4060, -4057, -4054,
++    -4051, -4048, -4045, -4041, -4037, -4034, -4030, -4025, -4021, -4017, -4012, -4007,
++    -4003, -3998, -3992, -3987, -3982, -3976, -3970, -3964, -3958, -3952, -3945, -3939,
++    -3932, -3925, -3918, -3911, -3904, -3897, -3889, -3881, -3873, -3865, -3857, -3849,
++    -3841, -3832, -3823, -3814, -3805, -3796, -3787, -3777, -3768, -3758, -3748, -3738,
++    -3728, -3718, -3707, -3697, -3686, -3675, -3664, -3653, -3642, -3630, -3619, -3607,
++    -3595, -3583, -3571, -3559, -3547, -3534, -3522, -3509, -3496, -3483, -3470, -3457,
++    -3443, -3430, -3416, -3402, -3388, -3374, -3360, -3346, -3331, -3317, -3302, -3287,
++    -3272, -3257, -3242, -3227, -3211, -3196, -3180, -3164, -3149, -3132, -3116, -3100,
++    -3084, -3067, -3051, -3034, -3017, -3000, -2983, -2966, -2949, -2931, -2914, -2896,
++    -2878, -2861, -2843, -2825, -2806, -2788, -2770, -2751, -2733, -2714, -2695, -2677,
++    -2658, -2638, -2619, -2600, -2581, -2561, -2542, -2522, -2502, -2482, -2462, -2442,
++    -2422, -2402, -2382, -2361, -2341, -2320, -2300, -2279, -2258, -2237, -2216, -2195,
++    -2174, -2153, -2131, -2110, -2088, -2067, -2045, -2023, -2002, -1980, -1958, -1936,
++    -1914, -1891, -1869, -1847, -1825, -1802, -1780, -1757, -1734, -1712, -1689, -1666,
++    -1643, -1620, -1597, -1574, -1551, -1528, -1504, -1481, -1458, -1434, -1411, -1387,
++    -1364, -1340, -1316, -1292, -1269, -1245, -1221, -1197, -1173, -1149, -1125, -1101,
++    -1077, -1052, -1028, -1004, -980, -955, -931, -907, -882, -858, -833, -809,
++    -784, -759, -735, -710, -685, -661, -636, -611, -586, -562, -537, -512,
++    -487, -462, -437, -412, -387, -362, -337, -312, -287, -262, -237, -212,
++    -187, -162, -137, -112, -87, -62, -37, -12, 12, 37, 62, 87,
++    112, 137, 162, 187, 212, 237, 262, 287, 312, 337, 362, 387,
++    412, 437, 462, 487, 512, 537, 562, 586, 611, 636, 661, 685,
++    710, 735, 759, 784, 809, 833, 858, 882, 907, 931, 955, 980,
++    1004, 1028, 1052, 1077, 1101, 1125, 1149, 1173, 1197, 1221, 1245, 1269,
++    1292, 1316, 1340, 1364, 1387, 1411, 1434, 1458, 1481, 1504, 1528, 1551,
++    1574, 1597, 1620, 1643, 1666, 1689, 1712, 1734, 1757, 1780, 1802, 1825,
++    1847, 1869, 1891, 1914, 1936, 1958, 1980, 2002, 2023, 2045, 2067, 2088,
++    2110, 2131, 2153, 2174, 2195, 2216, 2237, 2258, 2279, 2300, 2320, 2341,
++    2361, 2382, 2402, 2422, 2442, 2462, 2482, 2502, 2522, 2542, 2561, 2581,
++    2600, 2619, 2638, 2658, 2677, 2695, 2714, 2733, 2751, 2770, 2788, 2806,
++    2825, 2843, 2861, 2878, 2896, 2914, 2931, 2949, 2966, 2983, 3000, 3017,
++    3034, 3051, 3067, 3084, 3100, 3116, 3132, 3149, 3164, 3180, 3196, 3211,
++    3227, 3242, 3257, 3272, 3287, 3302, 3317, 3331, 3346, 3360, 3374, 3388,
++    3402, 3416, 3430, 3443, 3457, 3470, 3483, 3496, 3509, 3522, 3534, 3547,
++    3559, 3571, 3583, 3595, 3607, 3619, 3630, 3642, 3653, 3664, 3675, 3686,
++    3697, 3707, 3718, 3728, 3738, 3748, 3758, 3768, 3777, 3787, 3796, 3805,
++    3814, 3823, 3832, 3841, 3849, 3857, 3865, 3873, 3881, 3889, 3897, 3904,
++    3911, 3918, 3925, 3932, 3939, 3945, 3952, 3958, 3964, 3970, 3976, 3982,
++    3987, 3992, 3998, 4003, 4007, 4012, 4017, 4021, 4025, 4030, 4034, 4037,
++    4041, 4045, 4048, 4051, 4054, 4057, 4060, 4063, 4065, 4067, 4069, 4071,
++    4073, 4075, 4077, 4078, 4079, 4080, 4081, 4082, 4083, 4083, 4083, 4083,
++    4083, 4083, 4083, 4083, 4082, 4081, 4080, 4079, 4078, 4077, 4075, 4073,
++    4071, 4069, 4067, 4065, 4063, 4060, 4057, 4054, 4051, 4048, 4045, 4041,
++    4037, 4034, 4030, 4025, 4021, 4017, 4012, 4007, 4003, 3998, 3992, 3987,
++    3982, 3976, 3970, 3964, 3958, 3952, 3945, 3939, 3932, 3925, 3918, 3911,
++    3904, 3897, 3889, 3881, 3873, 3865, 3857, 3849, 3841, 3832, 3823, 3814,
++    3805, 3796, 3787, 3777, 3768, 3758, 3748, 3738, 3728, 3718, 3707, 3697,
++    3686, 3675, 3664, 3653, 3642, 3630, 3619, 3607, 3595, 3583, 3571, 3559,
++    3547, 3534, 3522, 3509, 3496, 3483, 3470, 3457, 3443, 3430, 3416, 3402,
++    3388, 3374, 3360, 3346, 3331, 3317, 3302, 3287, 3272, 3257, 3242, 3227,
++    3211, 3196, 3180, 3164, 3149, 3132, 3116, 3100, 3084, 3067, 3051, 3034,
++    3017, 3000, 2983, 2966, 2949, 2931, 2914, 2896, 2878, 2861, 2843, 2825,
++    2806, 2788, 2770, 2751, 2733, 2714, 2695, 2677, 2658, 2638, 2619, 2600,
++    2581, 2561, 2542, 2522, 2502, 2482, 2462, 2442, 2422, 2402, 2382, 2361,
++    2341, 2320, 2300, 2279, 2258, 2237, 2216, 2195, 2174, 2153, 2131, 2110,
++    2088, 2067, 2045, 2023, 2002, 1980, 1958, 1936, 1914, 1891, 1869, 1847,
++    1825, 1802, 1780, 1757, 1734, 1712, 1689, 1666, 1643, 1620, 1597, 1574,
++    1551, 1528, 1504, 1481, 1458, 1434, 1411, 1387, 1364, 1340, 1316, 1292,
++    1269, 1245, 1221, 1197, 1173, 1149, 1125, 1101, 1077, 1052, 1028, 1004,
++    980, 955, 931, 907, 882, 858, 833, 809, 784, 759, 735, 710,
++    685, 661, 636, 611, 586, 562, 537, 512, 487, 462, 437, 412,
++    387, 362, 337, 312, 287, 262, 237, 212, 187, 162, 137, 112,
++    87, 62, 37, 12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -16, -17, -17, -17, -18, -18, -19, -19, -19, -20, -20, -21,
++    -21, -22, -22, -23, -23, -24, -24, -25, -25, -26, -26, -27,
++    -27, -28, -29, -29, -30, -30, -31, -32, -33, -33, -34, -35,
++    -35, -36, -37, -38, -39, -40, -40, -41, -42, -43, -44, -45,
++    -46, -47, -48, -49, -50, -51, -52, -54, -55, -56, -57, -58,
++    -60, -61, -62, -64, -65, -66, -68, -69, -71, -72, -74, -76,
++    -77, -79, -81, -83, -84, -86, -88, -90, -92, -94, -96, -98,
++    -100, -103, -105, -107, -109, -112, -114, -117, -119, -122, -125, -127,
++    -130, -133, -136, -139, -142, -145, -148, -151, -155, -158, -162, -165,
++    -169, -172, -176, -180, -184, -188, -192, -196, -201, -205, -210, -214,
++    -219, -224, -228, -233, -239, -244, -249, -255, -260, -266, -272, -278,
++    -284, -290, -296, -303, -309, -316, -323, -330, -337, -345, -352, -360,
++    -368, -376, -384, -393, -401, -410, -419, -428, -438, -447, -457, -467,
++    -477, -488, -498, -509, -520, -532, -543, -555, -567, -580, -593, -606,
++    -619, -632, -646, -660, -675, -690, -705, -720, -736, -752, -769, -785,
++    -803, -820, -838, -856, -875, -894, -914, -934, -954, -975, -997, -1018,
++    -1041, -1064, -1087, -1111, -1135, -1160, -1185, -1211, -1238, -1265, -1293, -1321,
++    -1350, -1379, -1409, -1440, -1472, -1504, -1537, -1571, -1605, -1640, -1676, -1713,
++    -1750, -1789, -1828, -1868, -1909, -1951, -1993, -2037, -2082, -2127, -2174, -2221,
++    -2270, -2320, -2370, -2422, -2475, -2530, -2585, -2642, -2699, -2759, -2819, -2881,
++    -2944, -3008, -3074, -3141, -3210, -3281, -3352, -3426, -3501, -3577, -3656, -3736,
++    -3818, -3901, -3987, -4074, 4074, 3987, 3901, 3818, 3736, 3656, 3577, 3501,
++    3426, 3352, 3281, 3210, 3141, 3074, 3008, 2944, 2881, 2819, 2759, 2699,
++    2642, 2585, 2530, 2475, 2422, 2370, 2320, 2270, 2221, 2174, 2127, 2082,
++    2037, 1993, 1951, 1909, 1868, 1828, 1789, 1750, 1713, 1676, 1640, 1605,
++    1571, 1537, 1504, 1472, 1440, 1409, 1379, 1350, 1321, 1293, 1265, 1238,
++    1211, 1185, 1160, 1135, 1111, 1087, 1064, 1041, 1018, 997, 975, 954,
++    934, 914, 894, 875, 856, 838, 820, 803, 785, 769, 752, 736,
++    720, 705, 690, 675, 660, 646, 632, 619, 606, 593, 580, 567,
++    555, 543, 532, 520, 509, 498, 488, 477, 467, 457, 447, 438,
++    428, 419, 410, 401, 393, 384, 376, 368, 360, 352, 345, 337,
++    330, 323, 316, 309, 303, 296, 290, 284, 278, 272, 266, 260,
++    255, 249, 244, 239, 233, 228, 224, 219, 214, 210, 205, 201,
++    196, 192, 188, 184, 180, 176, 172, 169, 165, 162, 158, 155,
++    151, 148, 145, 142, 139, 136, 133, 130, 127, 125, 122, 119,
++    117, 114, 112, 109, 107, 105, 103, 100, 98, 96, 94, 92,
++    90, 88, 86, 84, 83, 81, 79, 77, 76, 74, 72, 71,
++    69, 68, 66, 65, 64, 62, 61, 60, 58, 57, 56, 55,
++    54, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43, 42,
++    41, 40, 40, 39, 38, 37, 36, 35, 35, 34, 33, 33,
++    32, 31, 30, 30, 29, 29, 28, 27, 27, 26, 26, 25,
++    25, 24, 24, 23, 23, 22, 22, 21, 21, 20, 20, 19,
++    19, 19, 18, 18, 17, 17, 17, 16, 12, 37, 62, 87,
++    112, 137, 162, 187, 212, 237, 262, 287, 312, 337, 362, 387,
++    412, 437, 462, 487, 512, 537, 562, 586, 611, 636, 661, 685,
++    710, 735, 759, 784, 809, 833, 858, 882, 907, 931, 955, 980,
++    1004, 1028, 1052, 1077, 1101, 1125, 1149, 1173, 1197, 1221, 1245, 1269,
++    1292, 1316, 1340, 1364, 1387, 1411, 1434, 1458, 1481, 1504, 1528, 1551,
++    1574, 1597, 1620, 1643, 1666, 1689, 1712, 1734, 1757, 1780, 1802, 1825,
++    1847, 1869, 1891, 1914, 1936, 1958, 1980, 2002, 2023, 2045, 2067, 2088,
++    2110, 2131, 2153, 2174, 2195, 2216, 2237, 2258, 2279, 2300, 2320, 2341,
++    2361, 2382, 2402, 2422, 2442, 2462, 2482, 2502, 2522, 2542, 2561, 2581,
++    2600, 2619, 2638, 2658, 2677, 2695, 2714, 2733, 2751, 2770, 2788, 2806,
++    2825, 2843, 2861, 2878, 2896, 2914, 2931, 2949, 2966, 2983, 3000, 3017,
++    3034, 3051, 3067, 3084, 3100, 3116, 3132, 3149, 3164, 3180, 3196, 3211,
++    3227, 3242, 3257, 3272, 3287, 3302, 3317, 3331, 3346, 3360, 3374, 3388,
++    3402, 3416, 3430, 3443, 3457, 3470, 3483, 3496, 3509, 3522, 3534, 3547,
++    3559, 3571, 3583, 3595, 3607, 3619, 3630, 3642, 3653, 3664, 3675, 3686,
++    3697, 3707, 3718, 3728, 3738, 3748, 3758, 3768, 3777, 3787, 3796, 3805,
++    3814, 3823, 3832, 3841, 3849, 3857, 3865, 3873, 3881, 3889, 3897, 3904,
++    3911, 3918, 3925, 3932, 3939, 3945, 3952, 3958, 3964, 3970, 3976, 3982,
++    3987, 3992, 3998, 4003, 4007, 4012, 4017, 4021, 4025, 4030, 4034, 4037,
++    4041, 4045, 4048, 4051, 4054, 4057, 4060, 4063, 4065, 4067, 4069, 4071,
++    4073, 4075, 4077, 4078, 4079, 4080, 4081, 4082, 4083, 4083, 4083, 4083,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12, -12,
++    -12, -12, -12, -12,
++};
++
++static const uint16_t opl_mul[384] =
++{
++    65359, 63958, 62588, 61247, 59934, 58650, 57393, 56163, 54960, 53782, 52630, 51502,
++    50399, 49319, 48262, 47228, 46216, 45225, 44256, 43308, 42380, 41472, 40583, 39714,
++    38863, 38030, 37215, 36417, 35637, 34874, 34126, 33395, 32679, 31979, 31294, 30623,
++    29967, 29325, 28697, 28082, 27480, 26891, 26315, 25751, 25199, 24659, 24131, 23614,
++    23108, 22613, 22128, 21654, 21190, 20736, 20292, 19857, 19431, 19015, 18607, 18209,
++    17819, 17437, 17063, 16697, 16340, 15990, 15647, 15312, 14984, 14663, 14348, 14041,
++    13740, 13446, 13157, 12876, 12600, 12330, 12065, 11807, 11554, 11306, 11064, 10827,
++    10595, 10368, 10146, 9928, 9716, 9507, 9304, 9104, 8909, 8718, 8532, 8349,
++    8170, 7995, 7823, 7656, 7492, 7331, 7174, 7020, 6870, 6723, 6579, 6438,
++    6300, 6165, 6033, 5903, 5777, 5653, 5532, 5413, 5297, 5184, 5073, 4964,
++    4858, 4754, 4652, 4552, 4455, 4359, 4266, 4174, 4085, 3997, 3912, 3828,
++    3746, 3666, 3587, 3510, 3435, 3361, 3289, 3219, 3150, 3082, 3016, 2952,
++    2888, 2827, 2766, 2707, 2649, 2592, 2536, 2482, 2429, 2377, 2326, 2276,
++    2227, 2180, 2133, 2087, 2042, 1999, 1956, 1914, 1873, 1833, 1794, 1755,
++    1717, 1681, 1645, 1609, 1575, 1541, 1508, 1476, 1444, 1413, 1383, 1353,
++    1324, 1296, 1268, 1241, 1214, 1188, 1163, 1138, 1114, 1090, 1066, 1044,
++    1021, 999, 978, 957, 936, 916, 897, 878, 859, 840, 822, 805,
++    787, 771, 754, 738, 722, 707, 692, 677, 662, 648, 634, 621,
++    607, 594, 581, 569, 557, 545, 533, 522, 511, 500, 489, 478,
++    468, 458, 448, 439, 429, 420, 411, 402, 394, 385, 377, 369,
++    361, 353, 346, 338, 331, 324, 317, 310, 304, 297, 291, 285,
++    278, 272, 267, 261, 255, 250, 244, 239, 234, 229, 224, 219,
++    215, 210, 206, 201, 197, 193, 189, 184, 181, 177, 173, 169,
++    166, 162, 159, 155, 152, 149, 145, 142, 139, 136, 133, 130,
++    128, 125, 122, 120, 117, 115, 112, 110, 107, 105, 103, 101,
++    98, 96, 94, 92, 90, 88, 86, 85, 83, 81, 79, 78,
++    76, 74, 73, 71, 70, 68, 67, 65, 64, 62, 61, 60,
++    59, 57, 56, 55, 54, 53, 51, 50, 49, 48, 47, 46,
++    45, 44, 43, 42, 41, 40, 40, 39, 38, 37, 36, 36,
++    35, 34, 33, 33, 32, 31, 31, 30, 29, 29, 28, 27,
++    27, 26, 26, 25, 25, 24, 24, 23, 23, 22, 22, 21,
++    21, 20, 20, 19, 19, 19, 18, 18, 17, 17, 17, 16,
++};
++
++static const uint16_t opl_wave_base[4] =
++{
++    0, 512, 512, 2048,
++};
++
++static const uint16_t opl_wave_mask[4] =
++{
++    1023, 1023, 511, 511,
++};
++
++static const uint16_t opl_wave_start[4] =
++{
++    512, 0, 0, 0,
++};
++
++static const uint8_t opl_ksl[128] =
++{
++    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
++    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
++    0, 8, 12, 16, 20, 24, 28, 32, 0, 0, 0, 0,
++    0, 16, 20, 24, 32, 40, 44, 48, 52, 56, 60, 64,
++    0, 0, 0, 20, 32, 48, 52, 56, 64, 72, 76, 80,
++    84, 88, 92, 96, 0, 0, 32, 52, 64, 80, 84, 88,
++    96, 104, 108, 112, 116, 120, 124, 128, 0, 32, 64, 84,
++    96, 112, 116, 120, 128, 136, 140, 144, 148, 152, 156, 160,
++    0, 64, 96, 116, 128, 144, 148, 152, 160, 168, 172, 176,
++    180, 184, 188, 192, 0, 96, 128, 148, 160, 176, 180, 184,
++    192, 200, 204, 208, 212, 216, 220, 224,
++};
++
++static const uint8_t opl_tremolo[52] =
++{
++    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
++    12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
++    24, 25, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16,
++    15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4,
++    3, 2, 1, 0,
++};
++
++static const int8_t opl_vibrato[8] =
++{
++    1, 0, 1, 30, -127, -128, -127, -98,
++};
++
++static const uint32_t opl_freq_mul[16] =
++{
++    9235, 18470, 36940, 55410, 73880, 92350, 110820, 129290, 147760, 166230, 184700, 184700,
++    221640, 221640, 277050, 277050,
++};
++
++static const uint32_t opl_linear[76] =
++{
++    9235, 11544, 13852, 16161, 18470, 23088, 27705, 32323, 36940, 46176, 55411, 64646,
++    73881, 92352, 110822, 129292, 147763, 184704, 221644, 258585, 295526, 369408, 443289, 517171,
++    591053, 738816, 886579, 1034343, 1182106, 1477633, 1773159, 2068686, 2364213, 2955266, 3546319, 4137373,
++    4728426, 5910533, 7092639, 8274746, 9456853, 11821066, 14185279, 16549492, 18913706, 23642132, 28370559, 33098985,
++    37827412, 47284265, 56741118, 66197971, 75654824, 94568530, 113482236, 132395942, 151309648, 189137061, 226964473, 264791885,
++    302619297, 302619297, 302619297, 302619297, 302619297, 302619297, 302619297, 302619297, 302619297, 302619297, 302619297, 302619297,
++    302619297, 302619297, 302619297, 302619297,
++};
++
++static const uint32_t opl_attack[76] =
++{
++    9369, 11754, 14054, 16162, 18738, 23508, 28108, 32325, 37478, 47018, 56219, 64649,
++    74965, 94044, 112448, 129292, 149929, 188132, 224945, 258713, 300002, 376263, 449999, 517550,
++    591053, 738816, 886579, 1034343, 1182106, 1477633, 1773159, 2068686, 2364213, 2955266, 3546319, 4137373,
++    4728426, 5910533, 7092639, 8274746, 9456853, 11821066, 14185279, 16549492, 18913706, 23642132, 28370559, 33098985,
++    37827412, 47284265, 56741118, 66197971, 75654824, 94568530, 113482236, 132395942, 151309648, 189137061, 226964473, 264791885,
++    302619297, 302619297, 134217728, 134217728, 134217728, 134217728, 134217728, 134217728, 134217728, 134217728, 134217728, 134217728,
++    134217728, 134217728, 134217728, 134217728,
++};
++
++#define opl_lfo_add 18470
+diff -aruN a/opl/gen.cpp b/opl/gen.cpp
+--- a/opl/gen.cpp
++++ b/opl/gen.cpp
+@@ -0,0 +1,48 @@
++// gen.cpp: tables of dbopl.cpp for opl.c ("gen"), or its output for a comparison ("gen SONG")
++#include <stdio.h>
++#include <vector>
++#define USE_GPL
++#include "../dosbox/dbopl.cpp"
++#pragma pack()
++extern "C" {
++#include "../jornada/opl.h"
++}
++using namespace DBOPL;
++template<class T> static void tab(const char *type, const char *name, const T *p, int n)
++{
++    printf("static const %s %s[%d] =\n{", type, name, n);
++    for (int i = 0; i < n; i++) printf("%s%ld,", i % 12 ? " " : "\n    ", (long)p[i]);
++    printf("\n};\n\n");
++}
++int main(int argc, char **argv)
++{
++    static Chip chip;
++    chip.Setup(OPL_RATE);
++    if (argc < 2) {
++	printf("// made by opl/gen.cpp from the tables of dbopl.cpp (DOSBox, GPL 2 or later) for %d Hz\n\n", OPL_RATE);
++	tab("int16_t", "opl_wave", WaveTable, 0xa00);	// the waves 0 to 3 of the OPL2
++	tab("uint16_t", "opl_mul", MulTable, 384);
++	tab("uint16_t", "opl_wave_base", WaveBaseTable, 4); tab("uint16_t", "opl_wave_mask", WaveMaskTable, 4);
++	tab("uint16_t", "opl_wave_start", WaveStartTable, 4);
++	tab("uint8_t", "opl_ksl", KslTable, 128); tab("uint8_t", "opl_tremolo", TremoloTable, TREMOLO_TABLE);
++	tab("int8_t", "opl_vibrato", VibratoTable, 8);
++	tab("uint32_t", "opl_freq_mul", chip.freqMul, 16); tab("uint32_t", "opl_linear", chip.linearRates, 76);
++	tab("uint32_t", "opl_attack", chip.attackRates, 76);
++	printf("#define opl_lfo_add %u\n", chip.lfoAdd);
++	return 0;
++    }
++    // SONG: records of 4 bytes: register, value, delay in 1/700 s. BD is masked as the game never sets it
++    FILE *f = fopen(argv[1], "rb"), *w = argc > 2 ? fopen(argv[2], "wb") : NULL; unsigned char e[4]; long total = 0, bad = 0, peak = 0; unsigned frac = 0;
++    Opl_Init(); chip.WriteReg(1, 0x20); Opl_Write(1, 0x20);
++    while (fread(e, 1, 4, f) == 4) {
++	if (e[0] != 0xbd) { chip.WriteReg(e[0], e[1]); Opl_Write(e[0], e[1]); }
++	for (int d = e[2] | e[3] << 8; d > 0; d--) {
++	    int n = 0; for (frac += OPL_RATE; frac >= 700; frac -= 700) n++;
++	    Bit32s a[64]; int32_t b[64] = {0}; chip.GenerateBlock2(n, a); Opl_Add(b, n);
++	    for (int i = 0; i < n; i++) { bad += a[i] != b[i]; if (labs(a[i]) > peak) peak = labs(a[i]); if (w) { short s = b[i] * 2 > 32767 ? 32767 : b[i] * 2 < -32768 ? -32768 : b[i] * 2; fwrite(&s, 2, 1, w); } }
++	    total += n;
++	}
++    }
++    printf("%s: %ld samples, %ld differ, peak %ld\n", argv[1], total, bad, peak);
++    return bad != 0;
++}
+diff -aruN a/opl/make.sh b/opl/make.sh
+--- a/opl/make.sh
++++ b/opl/make.sh
+@@ -0,0 +1,7 @@
++#!/bin/bash
++# make.sh [SONG...]: the tables for opl.c, and a comparison with dbopl.cpp
++cd "$(dirname "$0")"; T=../jornada/opltab.h; B=${TMPDIR:-/tmp}/oplgen; mkdir -p $B
++gcc -O2 -w -c -I../jornada -x c - -o $B/stub.o <<< 'void Opl_Init(void){} void Opl_Write(unsigned r,unsigned char v){} void Opl_Add(int*o,int n){}'
++g++ -O2 -w -fpermissive -I../jornada gen.cpp $B/stub.o -o $B/gen0 && $B/gen0 > $B/t.h && mv $B/t.h $T || exit 1
++gcc -O2 -Wall -Wno-parentheses -c -I../jornada ../jornada/opl.c -o $B/opl.o && g++ -O2 -w -fpermissive -I../jornada gen.cpp $B/opl.o -o $B/gen || exit 1
++for s; do $B/gen $s; done
+diff -aruN a/wl_debug.c b/wl_debug.c
+--- a/wl_debug.c
++++ b/wl_debug.c
+@@ -121,7 +121,6 @@
+ 
+     // overwrites WSHOT999.BMP if all wshot files exist
+ 
+-    SDL_SaveBMP(screenBuffer, fname);
+ 
+     CenterWindow (18,2);
+     US_PrintCentered ("Screenshot taken");
+diff -aruN a/wl_def.h b/wl_def.h
+--- a/wl_def.h
++++ b/wl_def.h
+@@ -27,7 +27,6 @@
+ #	define O_BINARY 0
+ #endif
+ 
+-#pragma pack(1)
+ 
+ #if defined(_arch_dreamcast)
+ #define YESBUTTONNAME "A"
+@@ -980,6 +979,7 @@
+ extern  boolean  param_nowait;
+ extern  int      param_difficulty;
+ extern  int      param_tedlevel;
++extern  int      param_timedemo;
+ extern  int      param_joystickindex;
+ extern  int      param_joystickhat;
+ extern  int      param_samplerate;
+diff -aruN a/wl_draw.c b/wl_draw.c
+--- a/wl_draw.c
++++ b/wl_draw.c
+@@ -650,7 +650,7 @@
+     // but it is close enough with only eight rotations
+ 
+ #ifdef FIXCALCROTATE
+-    viewangle = (int)( player->angle + (centerx - ob->viewx) / (8 * viewwidth / 320.0) );
++    viewangle = player->angle + (centerx - ob->viewx) * 40 / viewwidth;
+ #else
+     viewangle = player->angle + (centerx - ob->viewx)/8;
+ #endif
+diff -aruN a/wl_main.c b/wl_main.c
+--- a/wl_main.c
++++ b/wl_main.c
+@@ -8,7 +8,6 @@
+ 
+ #include "wl_def.h"
+ #include "wl_atmos.h"
+-#include <SDL_syswm.h>
+ 
+ 
+ /*
+@@ -80,6 +79,7 @@
+ boolean param_nowait = false;
+ int     param_difficulty = 1;           // default is "normal"
+ int     param_tedlevel = -1;            // default is not to start a level
++int     param_timedemo = -1;            // demo to measure the speed with
+ int     param_joystickindex = 0;
+ int     param_audiobuffer = DEFAULT_AUDIO_BUFFER_SIZE;
+ 
+@@ -91,7 +91,7 @@
+ int     param_samplerate = 11025;       // higher samplerates result in "out of memory"
+ #else
+ int     param_joystickhat = -1;
+-int     param_samplerate = 44100;
++int     param_samplerate = 11025;
+ #endif
+ 
+ int     param_mission = 0;
+@@ -174,8 +174,7 @@
+ 
+         fclose (file);
+ 
+-        if ((sd == sdm_AdLib || sm == smm_AdLib) && !AdLibPresent
+-                && !SoundBlasterPresent)
++        if ((sd == sdm_AdLib || sm == smm_AdLib) && !AdLibPresent)
+         {
+             sd = sdm_PC;
+             sm = smm_Off;
+@@ -209,7 +208,7 @@
+         // no config file, so select by hardware
+         //
+ noconfig:
+-        if (SoundBlasterPresent || AdLibPresent)
++        if (AdLibPresent)
+         {
+             sd = sdm_AdLib;
+             sm = smm_AdLib;
+@@ -1197,23 +1196,7 @@
+     boolean didjukebox=false;
+ #endif
+ 
+-    // initialize SDL
+-    if(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK) < 0)
+-    {
+-        printf("Unable to init SDL: %s\n", SDL_GetError());
+-        exit(1);
+-    }
+-    atexit(SDL_Quit);
+-
+-    int numJoysticks = SDL_NumJoysticks();
+-    if(param_joystickindex && (param_joystickindex < -1 || param_joystickindex >= numJoysticks))
+-    {
+-        if(!numJoysticks)
+-            printf("No joysticks are available to SDL!\n");
+-        else
+-            printf("The joystick index must be between -1 and %i!\n", numJoysticks - 1);
+-        exit(1);
+-    }
++    Jor_Init();
+ 
+ #if defined(GP2X_940)
+     GP2X_MemoryInit();
+@@ -1459,6 +1442,19 @@
+     }
+ 
+ 
++    if (param_timedemo != -1)
++    {
++        uint32_t ms = SDL_GetTicks();
++
++        Jor_ShowTime = Jor_Shows = 0;
++        PlayDemo (param_timedemo);
++        ms = SDL_GetTicks() - ms;
++        ShutdownId ();
++        printf ("demo %d: %u frames in %u ms, %u.%u frames per second, %u ms per frame of them %u for the screen\n",param_timedemo,
++            Jor_Shows,ms,Jor_Shows * 1000 / ms,Jor_Shows * 10000 / ms % 10,ms / Jor_Shows,Jor_ShowTime / Jor_Shows / 1000);
++        exit(0);
++    }
++
+ //
+ // main game cycle
+ //
+@@ -1628,6 +1624,13 @@
+             else
+                 param_tedlevel = atoi(argv[i]);
+         }
++        else IFARG("--timedemo")
++        {
++            if (++i >= argc)
++                snprintf (error,sizeof(error),"The timedemo option is missing the number of the demo!");
++            else
++                param_timedemo = atoi(argv[i]) & 3;
++        }
+         else IFARG("--windowed")
+             fullscreen = false;
+         else IFARG("--windowed-mouse")
+diff -aruN a/wl_menu.c b/wl_menu.c
+--- a/wl_menu.c
++++ b/wl_menu.c
+@@ -3373,58 +3373,6 @@
+ 
+     IN_ReadControl (ci);
+ 
+-    if (mouseenabled && GrabInput)
+-    {
+-        int mousex, mousey, buttons;
+-
+-        buttons = SDL_GetRelativeMouseState(&mousex, &mousey);
+-
+-        int middlePressed = buttons & SDL_BUTTON(SDL_BUTTON_MIDDLE);
+-        int rightPressed = buttons & SDL_BUTTON(SDL_BUTTON_RIGHT);
+-        buttons &= ~(SDL_BUTTON(SDL_BUTTON_MIDDLE) | SDL_BUTTON(SDL_BUTTON_RIGHT));
+-        if(middlePressed) buttons |= 1 << 2;
+-        if(rightPressed) buttons |= 1 << 1;
+-
+-        totalMousex += mousex;
+-        totalMousey += mousey;
+-
+-        if(totalMousey < -SENSITIVE)
+-        {
+-            ci->dir = dir_North;
+-            mouseactive = 1;
+-        }
+-        else if(totalMousey > SENSITIVE)
+-        {
+-            ci->dir = dir_South;
+-            mouseactive = 1;
+-        }
+-
+-        if(totalMousex  < -SENSITIVE)
+-        {
+-            ci->dir = dir_West;
+-            mouseactive = 1;
+-        }
+-        else if(totalMousex  > SENSITIVE)
+-        {
+-            ci->dir = dir_East;
+-            mouseactive = 1;
+-        }
+-
+-        if(mouseactive) {
+-            totalMousex = 0;
+-            totalMousey = 0;
+-        }
+-
+-        if (buttons)
+-        {
+-            ci->button0 = buttons & 1;
+-            ci->button1 = buttons & 2;
+-            ci->button2 = buttons & 4;
+-            ci->button3 = false;
+-            mouseactive = 1;
+-        }
+-    }
+-
+     if (joystickenabled && !mouseactive)
+     {
+         int jx, jy, jb;
+diff -aruN a/wl_play.c b/wl_play.c
+--- a/wl_play.c
++++ b/wl_play.c
+@@ -335,10 +335,6 @@
+ {
+     int mousexmove, mouseymove;
+ 
+-    SDL_GetRelativeMouseState(&mousexmove, &mouseymove);
+-
+-    controlx += mousexmove * 10 / (13 - mouseadjustment);
+-    controly += mouseymove * 20 / (13 - mouseadjustment);
+ }
+ 
+ 
+@@ -399,7 +395,7 @@
+         uint32_t curtime = SDL_GetTicks();
+         lasttimecount += DEMOTICS;
+         int32_t timediff = (lasttimecount * 100) / 7 - curtime;
+-        if(timediff > 0)
++        if(timediff > 0 && param_timedemo == -1)
+             SDL_Delay(timediff);
+ 
+         if(timediff < -2 * DEMOTICS)       // more than 2-times DEMOTICS behind?
+diff -aruN a/wl_utils.c b/wl_utils.c
+--- a/wl_utils.c
++++ b/wl_utils.c
+@@ -63,10 +63,12 @@
+ 
+ void Error (const char *string)
+ {
+-    SDL_ShowSimpleMessageBox (SDL_MESSAGEBOX_ERROR,"Wolf4SDL",string,NULL);
++    Jor_Exit ();
++    fprintf (stderr,"%s\n",string);
+ }
+ 
+ void Help (const char *string)
+ {
+-    SDL_ShowSimpleMessageBox (SDL_MESSAGEBOX_INFORMATION,"Wolf4SDL",string,NULL);
++    Jor_Exit ();
++    fprintf (stderr,"%s\n",string);
+ }

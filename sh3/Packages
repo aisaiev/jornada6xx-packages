@@ -199,3 +199,19 @@ Filename: wavplay_1.0-1_sh3.ipk
 Size: 10604
 SHA256sum: 0892462bfb075f8426ac96d4c4f954444b4e1ad4d19c00d3d3cef983f7bc8577
 
+Package: wolf3d
+Version: 2.0.20240520-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: games
+Priority: optional
+License: GPL-2.0-or-later
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Installed-Size: 1117703
+Description: Wolfenstein 3D for the 640x240 screen, with sound and music
+ Needs the data of the game: copy the eight *.WL6 files of the full version
+ or the *.WL1 files of the shareware version to games/wolf3d on the CF card.
+Filename: wolf3d_2.0.20240520-1_sh3.ipk
+Size: 497952
+SHA256sum: 41dbe28853c7e073b85fd111689edf23a515c2ec344475481d5d4be4917380b0
+

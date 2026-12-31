@@ -1,0 +1,19 @@
+#!/bin/sh
+# Wolfenstein 3D: the engine that fits the files on the card
+D=/mnt/cf/games/wolf3d
+has() { for f in vswap vgagraph vgahead vgadict gamemaps maphead audiot audiohed; do [ -f "$D/$f.$1" ] || return 1; done; }
+for v in wl6 wl1; do
+	has $v || continue
+	# each version has its own number of pictures, 3 bytes for each in vgahead
+	case $v:$(wc -c < "$D/vgahead.$v") in
+	wl1:471) e=wl1 ;;	# shareware 1.4
+	wl6:450) e=wl6-1.4 ;;	# id Software, GT, Activision (also from Steam and GOG)
+	wl6:486) e=wl6-1.4a ;;	# Apogee
+	wl6:477) e=wl6-1.1 ;;	# Apogee
+	*) echo "This version of the *.$v files is not supported."; exit 1 ;;
+	esac
+	cd "$D" && exec /usr/libexec/wolf3d/$e --configdir . "$@"
+done
+echo "No game data. Copy the eight *.WL6 files of Wolfenstein 3D, or the *.WL1 files of the"
+echo "shareware version, to games/wolf3d on the CF card and start wolf3d again."
+exit 1

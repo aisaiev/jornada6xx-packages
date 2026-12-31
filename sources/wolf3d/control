@@ -1,0 +1,11 @@
+Package: wolf3d
+Version: 2.0.20240520-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: games
+Priority: optional
+License: GPL-2.0-or-later
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Description: Wolfenstein 3D for the 640x240 screen, with sound and music
+ Needs the data of the game: copy the eight *.WL6 files of the full version
+ or the *.WL1 files of the shareware version to games/wolf3d on the CF card.
