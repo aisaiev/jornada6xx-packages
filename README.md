@@ -10,6 +10,8 @@ installed with `opkg`.
 | Package | What it is |
 |---|---|
 | `doom` | Doom on the whole 640x240 screen, with sound effects, about 20 frames per second on the 690. Needs your own `doom1.wad` (shareware), `doom.wad` or `doom2.wad` in `games/doom` on the CF card |
+| `links` | web browser with https: `links` for text, `links -g` with pictures and proportional fonts, both with the touchscreen. No JavaScript |
+| `ca-certificates` | root certificates of Mozilla, comes with `links` |
 | `radio` | internet radio player, already in the system |
 | `wavplay` | plays WAV files, already in the system |
 | `jornada-tools` | `jornada-config` and the other small commands, console fonts and keys, already in the system |
@@ -26,7 +28,21 @@ opkg remove doom       remove
 opkg restore           install again what the card remembers, after a new rootfs.img
 ```
 
-Without a network: copy an `.ipk` file from [sh3](sh3) to the card and give its name,
+## links
+
+`links uk.wikipedia.org` or `links -g uk.wikipedia.org`. The graphical mode works on the Jornada itself, not over SSH.
+
+- `g` asks for an address, `z` goes back, Space and `b` turn the pages, Esc opens the menu, `q` leaves.
+- To follow links with the stylus, switch it on in `jornada-config`: System Options → Touchscreen.
+- `s` opens the bookmarks. They are in `bookmarks.html` on the card, and `links` without an address starts with them.
+- https needs the right date: set it in `jornada-config` → Time.
+- A simple page needs 3–5 MB of memory, one with photos 7 MB and more. A page too big for the memory closes `links`
+  with "out of memory". On the 680 (16 MB) use `links` for such pages, and `links -g` for simple ones; very long
+  articles may not open there at all.
+
+## Without a network
+
+Copy an `.ipk` file from [sh3](sh3) to the card and give its name,
 `opkg install /mnt/cf/packages/doom_*.ipk`.
 
 `/etc/opkg/opkg.conf` needs the line
@@ -42,7 +58,8 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
 ## What is here
 
 - `sh3/`: the packages and the signed list
-- `sources/`: the source code of `doom`, the changes and the build script
+- `sources/`: the source code of `doom` and `links`, the changes and the build scripts. `links` also contains LibreSSL,
+  libpng, libjpeg, zlib and the client part of gpm; its script downloads the first three and has their checksums, the others come from jornada6xx-linux
 - `radio`, `wavplay`, `jornada-tools` and `opkg` are built by [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
   its folders [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) and [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 and `opkg` 0.10.0-2
   are those of [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), version 1.0-1 (`opkg` 0.10.0-1) is commit [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). The addresses and checksums of the libraries' sources

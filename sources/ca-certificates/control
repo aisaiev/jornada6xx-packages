@@ -1,0 +1,10 @@
+Package: ca-certificates
+Version: 20261203-1
+Architecture: all
+Maintainer: jornada6xx-linux
+Section: net
+Priority: optional
+License: MPL-2.0
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Description: Root certificates of Mozilla, to check https sites with
+ For programs that look in /etc/ssl/certs, such as links.

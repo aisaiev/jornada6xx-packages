@@ -10,6 +10,8 @@
 | Пакет | Що це |
 |---|---|
 | `doom` | Doom на весь екран 640x240, зі звуковими ефектами, близько 20 кадрів за секунду на 690. Потрібен ваш власний `doom1.wad` (shareware), `doom.wad` або `doom2.wad` у папці `games/doom` на CF-картці |
+| `links` | веббраузер з https: `links` — текст, `links -g` — з картинками і звичайними шрифтами, обидва розуміють сенсорний екран. Без JavaScript |
+| `ca-certificates` | кореневі сертифікати Mozilla, ставляться разом із `links` |
 | `radio` | інтернет-радіо, вже є в системі |
 | `wavplay` | програє файли WAV, вже є в системі |
 | `jornada-tools` | `jornada-config` та інші дрібні команди, шрифти й розкладка консолі, вже є в системі |
@@ -26,7 +28,21 @@ opkg remove doom       видалити
 opkg restore           знову встановити те, що пам'ятає картка, після заміни rootfs.img
 ```
 
-Без мережі: скопіюйте файл `.ipk` з папки [sh3](sh3) на картку і вкажіть його,
+## links
+
+`links uk.wikipedia.org` або `links -g uk.wikipedia.org`. Графічний режим працює на самій Jornada, не через SSH.
+
+- `g` — ввести адресу, `z` — назад, пробіл і `b` — гортати, Esc — меню, `q` — вийти.
+- Щоб переходити за посиланнями стилусом, увімкніть його в `jornada-config`: System Options → Touchscreen.
+- `s` — закладки. Вони лежать у `bookmarks.html` на картці, і `links` без адреси відкриває їх.
+- Для https потрібна правильна дата: `jornada-config` → Time.
+- Проста сторінка займає 3–5 МБ пам'яті, з фотографіями — 7 МБ і більше. Якщо сторінка не вміщається в пам'ять,
+  `links` закривається з повідомленням "out of memory". На 680 (16 МБ) відкривайте такі сторінки в `links`, а прості —
+  в `links -g`; дуже довгі статті там можуть не відкритися взагалі.
+
+## Без мережі
+
+Скопіюйте файл `.ipk` з папки [sh3](sh3) на картку і вкажіть його,
 `opkg install /mnt/cf/packages/doom_*.ipk`.
 
 У `/etc/opkg/opkg.conf` потрібен рядок
@@ -41,7 +57,8 @@ src/gz main https://raw.githubusercontent.com/aisaiev/jornada6xx-packages/main/s
 ## Що тут є
 
 - `sh3/`: пакети й підписаний список
-- `sources/`: вихідний код `doom`, зміни та скрипт збірки
+- `sources/`: вихідний код `doom` і `links`, зміни та скрипти збірки. У `links` є також LibreSSL, libpng, libjpeg, zlib
+  і клієнтська частина gpm; перші три скрипт завантажує і звіряє їхні суми, решта — з jornada6xx-linux
 - `radio`, `wavplay`, `jornada-tools` і `opkg` збирає [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
   папки [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) і [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 і `opkg` 0.10.0-2
   — з [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), версія 1.0-1 (`opkg` 0.10.0-1) — коміт [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). Адреси й контрольні суми вихідних кодів бібліотек —

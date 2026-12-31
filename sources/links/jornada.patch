@@ -1,0 +1,85 @@
+--- a/framebuf.c
++++ b/framebuf.c
+@@ -401,6 +401,7 @@
+ 	unsigned char *mouse_ptr=mouse_buffer;
+ 	const unsigned *arrow_ptr=arrow;
+ 
++	return;		/* a pen needs no arrow */
+ 	for (y=arrow_height;y;y--){
+ 		reg0=*arrow_ptr;
+ 		reg1=arrow_ptr[1];
+@@ -956,17 +957,13 @@
+ 	if (fb_hmice != -1)
+ 		return;
+ 	/*fprintf(stderr, "%x %x %d %d %d %d\n", gev.type, gev.buttons, gev.dx, gev.dy, gev.wdx, gev.wdy);*/
+-	if (gev.dx || gev.dy) {
+-		if (!((int)gev.type & gpm_smooth)) {
+-			mouse_x += gev.dx * 8;
+-			mouse_y += gev.dy * 8;
+-		}
+-#ifdef GPM_HAVE_SMOOTH
+-		else {
+-			mouse_x += gev.dx;
+-			mouse_y += gev.dy;
+-		}
+-#endif
++	/* the touchscreen: the place of the pen, not how far a mouse has moved */
++	{
++		struct winsize ws;
++		if (ioctl(TTY, TIOCGWINSZ, &ws) || !ws.ws_col || !ws.ws_row)
++			ws.ws_col = 80, ws.ws_row = 30;
++		mouse_x = (gev.x * 2 - 1) * fb_xsize / (ws.ws_col * 2);
++		mouse_y = (gev.y * 2 - 1) * fb_ysize / (ws.ws_row * 2);
+ 	}
+ 	ev.ev = EV_MOUSE;
+ 	if (mouse_x >= fb_xsize) mouse_x = fb_xsize - 1;
+@@ -974,15 +971,6 @@
+ 	if (mouse_x < 0) mouse_x = 0;
+ 	if (mouse_y < 0) mouse_y = 0;
+ 
+-	if (!((int)gev.type & gpm_smooth) && (gev.dx || gev.dy)) {
+-		mouse_x = (mouse_x + 8) / 8 * 8 - 4;
+-		mouse_y = (mouse_y + 8) / 8 * 8 - 4;
+-		if (mouse_x >= fb_xsize) mouse_x = fb_xsize - 1;
+-		if (mouse_y >= fb_ysize) mouse_y = fb_ysize - 1;
+-		if (mouse_x < 0) mouse_x = 0;
+-		if (mouse_y < 0) mouse_y = 0;
+-	}
+-
+ 	ev.x = mouse_x;
+ 	ev.y = mouse_y;
+ 	if (gev.buttons & GPM_B_LEFT) ev.b = B_LEFT;
+--- a/bookmark.c
++++ b/bookmark.c
+@@ -508,19 +508,6 @@
+ }
+ 
+ /* Created pre-cooked bookmarks */
+-static void create_initial_bookmarks(void)
+-{
+-	add_bookmark(cast_uchar "Links", NULL, 0);
+-	add_bookmark(cast_uchar "English", NULL, 1);
+-	add_bookmark(cast_uchar "Calibration Procedure", cast_uchar "http://links.twibright.com/calibration.html", 2);
+-	add_bookmark(cast_uchar "Links Homepage", cast_uchar "http://links.twibright.com/", 2);
+-	add_bookmark(cast_uchar "Links Manual", cast_uchar "http://links.twibright.com/user_en.html", 2);
+-	add_bookmark(cast_uchar "Cesky", NULL, 1);
+-	add_bookmark(cast_uchar "Kalibracni procedura", cast_uchar "http://links.twibright.com/kalibrace.html", 2);
+-	add_bookmark(cast_uchar "Links: domaci stranka", cast_uchar "http://links.twibright.com/index_cz.php", 2);
+-	add_bookmark(cast_uchar "Manual k Linksu", cast_uchar "http://links.twibright.com/user.html", 2);
+-}
+-
+ static void load_bookmarks(struct session *ses)
+ {
+ 	unsigned char *buf;
+@@ -551,10 +538,7 @@
+ 
+ 	buf = read_config_file(bookmarks_file);
+ 	if (!buf) {
+-		create_initial_bookmarks();
+-		bookmark_ld.modified = 1;
+-		save_bookmarks(ses);
+-		return;
++		return;		/* the user chooses his own ones */
+ 	}
+ 
+ 	len = strlen(cast_const_char buf);

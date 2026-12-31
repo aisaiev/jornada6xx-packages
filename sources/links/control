@@ -1,0 +1,12 @@
+Package: links
+Version: 2.30-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: net
+Priority: optional
+Depends: ca-certificates
+License: GPL-2.0-or-later with the OpenSSL exception
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Description: Web browser for the console, with https and the touchscreen
+ links for text, links -g with pictures. No JavaScript. The date has to be right
+ for https.
