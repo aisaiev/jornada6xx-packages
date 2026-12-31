@@ -12,6 +12,7 @@ installed with `opkg`.
 | `doom` | Doom on the whole 640x240 screen, with sound effects, about 20 frames per second on the 690. Needs your own `doom1.wad` (shareware), `doom.wad` or `doom2.wad` in `games/doom` on the CF card |
 | `links` | web browser with https: `links` for text, `links -g` with pictures and proportional fonts, both with the touchscreen. No JavaScript |
 | `ca-certificates` | root certificates of Mozilla, comes with `links` |
+| `tmux` | several windows and panes in one terminal; what runs in them outlives a lost SSH connection |
 | `radio` | internet radio player, already in the system |
 | `wavplay` | plays WAV files, already in the system |
 | `jornada-tools` | `jornada-config` and the other small commands, console fonts and keys, already in the system |
@@ -40,6 +41,18 @@ opkg restore           install again what the card remembers, after a new rootfs
   with "out of memory". On the 680 (16 MB) use `links` for such pages, and `links -g` for simple ones; very long
   articles may not open there at all.
 
+## tmux
+
+`tmux` starts it, `tmux attach` comes back to what was left running, over SSH or on the Jornada itself.
+The commands are Ctrl+B and then a key:
+
+- `c` a new window, `0`…`9` go to a window, `n` the next one;
+- `%` splits the screen side by side, `"` one above the other, the arrows go between the panes, `x` closes one;
+- `d` leaves, and everything keeps running; `[` scrolls back, `q` ends that.
+
+The first start takes about 7 seconds, the memory is about 1 MB. A window remembers 500 lines; this and the other settings
+are in `/etc/tmux.conf`. `links -g`, Doom and the stylus do not work inside tmux: use another console for them.
+
 ## Without a network
 
 Copy an `.ipk` file from [sh3](sh3) to the card and give its name,
@@ -58,7 +71,8 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
 ## What is here
 
 - `sh3/`: the packages and the signed list
-- `sources/`: the source code of `doom` and `links`, the changes and the build scripts. `links` also contains LibreSSL,
+- `sources/`: the source code of `doom` and `links`, the changes and the build scripts, also for `tmux`
+  (with libevent in it), whose sources its script downloads and checks. `links` also contains LibreSSL,
   libpng, libjpeg, zlib and the client part of gpm; its script downloads the first three and has their checksums, the others come from jornada6xx-linux
 - `radio`, `wavplay`, `jornada-tools` and `opkg` are built by [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
   its folders [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) and [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 and `opkg` 0.10.0-2

@@ -1,0 +1,12 @@
+The bottom line stayed empty when the Jornada needed more than 100 ms for it.
+--- a/format.c
++++ b/format.c
+@@ -137,7 +137,7 @@
+ #define FORMAT_LOOP_LIMIT 100
+ 
+ /* Limit on time taken (milliseconds). */
+-#define FORMAT_TIME_LIMIT 100
++#define FORMAT_TIME_LIMIT 5000
+ 
+ /* How often to check the time in long loops. */
+ #define FORMAT_TIME_LOOP_CHECK 10000

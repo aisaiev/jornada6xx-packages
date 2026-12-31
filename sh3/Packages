@@ -154,6 +154,21 @@ Filename: radio_1.0-2_sh3.ipk
 Size: 160416
 SHA256sum: 3172c376b8f092316b9e858bee3cf32a3a40a1a209d239fd6e3cff671d8a5da5
 
+Package: tmux
+Version: 3.8b-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: utils
+Priority: optional
+License: ISC
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Installed-Size: 868310
+Description: Several windows in one terminal, that outlive a lost SSH connection
+ tmux starts it, tmux attach comes back to what was left running.
+Filename: tmux_3.8b-1_sh3.ipk
+Size: 469524
+SHA256sum: e1d627b6e4e650794d8eb6cd7b1defc2bd6da75885b955851975153a96d52887
+
 Package: wavplay
 Version: 1.0-1
 Architecture: sh3

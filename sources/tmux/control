@@ -1,0 +1,10 @@
+Package: tmux
+Version: 3.8b-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: utils
+Priority: optional
+License: ISC
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Description: Several windows in one terminal, that outlive a lost SSH connection
+ tmux starts it, tmux attach comes back to what was left running.
