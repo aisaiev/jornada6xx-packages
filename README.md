@@ -1,6 +1,6 @@
 # Packages for jornada6xx-linux
 
-Українською: [README.uk.md](README.uk.md)
+English | [Українська](README.uk.md)
 
 Programs for [Linux on the HP Jornada 680 and 690](https://github.com/aisaiev/jornada6xx-linux),
 installed with `opkg`.
