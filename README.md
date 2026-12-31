@@ -5,7 +5,7 @@ English | [Українська](README.uk.md)
 Programs for [Linux on the HP Jornada 680 and 690](https://github.com/aisaiev/jornada6xx-linux),
 installed with `opkg`.
 
-**`opkg` is not in jornada6xx-linux v1.4, it comes with the next release.**
+`opkg` is in jornada6xx-linux from v2.0 on.
 
 | Package | What it is |
 |---|---|
@@ -23,6 +23,7 @@ opkg list              what there is
 opkg install doom      install
 opkg upgrade           bring everything installed up to date
 opkg remove doom       remove
+opkg restore           install again what the card remembers, after a new rootfs.img
 ```
 
 Without a network: copy an `.ipk` file from [sh3](sh3) to the card and give its name,
@@ -43,9 +44,9 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
 - `sh3/`: the packages and the signed list
 - `sources/`: the source code of `doom`, the changes and the build script
 - `radio`, `wavplay`, `jornada-tools` and `opkg` are built by [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
-  its folders [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) and [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). Version 1.0-1 (`opkg` 0.10.0-1) is commit
-  [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). The addresses and checksums of the libraries' sources
-  are in [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/70c1920/scripts/versions.sh)
+  its folders [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) and [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 and `opkg` 0.10.0-2
+  are those of [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), version 1.0-1 (`opkg` 0.10.0-1) is commit [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). The addresses and checksums of the libraries' sources
+  are in [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/v2.0/scripts/versions.sh)
 - `tools/`: `mkipk.sh` makes a package, `mkindex.sh` the signed list
 
 Each package has its own license, see the `License` field (`opkg info doom`) and the text in `/usr/share/licenses` after installing.

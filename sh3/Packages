@@ -47,6 +47,23 @@ Filename: jornada-tools_1.0-1_all.ipk
 Size: 22202
 SHA256sum: c99f033330706dbb5273407dd63010a7c730e4b572b776b7c1c456ec1937134b
 
+Package: jornada-tools
+Version: 1.0-2
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: base
+Priority: required
+Essential: yes
+License: GPL-2.0-only
+Homepage: https://github.com/aisaiev/jornada6xx-linux
+Installed-Size: 124350
+Description: Settings of the Jornada and what the start of the system uses
+ jornada-config, apm, autostart, bright, contrast, jinfo, timezone, wifi, tscal and
+ the console fonts and keys.
+Filename: jornada-tools_1.0-2_sh3.ipk
+Size: 26826
+SHA256sum: 437f24253481ff0452aef0281e83009cce4db17e07d7fad1df46e35e706e2096
+
 Package: opkg
 Version: 0.10.0-1
 Architecture: sh3
@@ -61,6 +78,21 @@ Description: Installs, upgrades and removes packages
 Filename: opkg_0.10.0-1_sh3.ipk
 Size: 185248
 SHA256sum: aa04c2b63a4460adf9bb0755ffd51ed514f573105d453ed2b0e4332717980f87
+
+Package: opkg
+Version: 0.10.0-2
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: base
+Priority: required
+Essential: yes
+License: GPL-2.0-or-later
+Homepage: https://github.com/aisaiev/jornada6xx-linux
+Installed-Size: 357298
+Description: Installs, upgrades and removes packages
+Filename: opkg_0.10.0-2_sh3.ipk
+Size: 186114
+SHA256sum: f3c192a5a3960cf39f200a6ed7588d1a776044d673c12ba79750ba34063b2943
 
 Package: radio
 Version: 1.0-1

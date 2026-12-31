@@ -5,7 +5,7 @@
 Програми для [Linux на HP Jornada 680 і 690](https://github.com/aisaiev/jornada6xx-linux), які
 встановлюються через `opkg`.
 
-**У jornada6xx-linux v1.4 `opkg` ще немає, він з'явиться в наступному релізі.**
+`opkg` є в jornada6xx-linux, починаючи з v2.0.
 
 | Пакет | Що це |
 |---|---|
@@ -23,6 +23,7 @@ opkg list              що є
 opkg install doom      встановити
 opkg upgrade           оновити все встановлене
 opkg remove doom       видалити
+opkg restore           знову встановити те, що пам'ятає картка, після заміни rootfs.img
 ```
 
 Без мережі: скопіюйте файл `.ipk` з папки [sh3](sh3) на картку і вкажіть його,
@@ -42,9 +43,9 @@ src/gz main https://raw.githubusercontent.com/aisaiev/jornada6xx-packages/main/s
 - `sh3/`: пакети й підписаний список
 - `sources/`: вихідний код `doom`, зміни та скрипт збірки
 - `radio`, `wavplay`, `jornada-tools` і `opkg` збирає [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
-  папки [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) і [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). Версія 1.0-1 (`opkg` 0.10.0-1) — це коміт
-  [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). Адреси й контрольні суми вихідних кодів бібліотек —
-  у [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/70c1920/scripts/versions.sh)
+  папки [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) і [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 і `opkg` 0.10.0-2
+  — з [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), версія 1.0-1 (`opkg` 0.10.0-1) — коміт [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). Адреси й контрольні суми вихідних кодів бібліотек —
+  у [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/v2.0/scripts/versions.sh)
 - `tools/`: `mkipk.sh` робить пакет, `mkindex.sh` підписаний список
 
 Кожен пакет має власну ліцензію, дивіться поле `License` (`opkg info doom`) і текст у `/usr/share/licenses` після встановлення.
