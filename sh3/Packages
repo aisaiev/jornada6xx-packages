@@ -140,6 +140,20 @@ Filename: radio_1.0-1_sh3.ipk
 Size: 159158
 SHA256sum: f73153fc316ef2c6ceefe02289d30d27a5fc0aba8656ec75d14f279c33eca29c
 
+Package: radio
+Version: 1.0-2
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: sound
+Priority: optional
+License: GPL-2.0-only
+Homepage: https://github.com/aisaiev/jornada6xx-linux
+Installed-Size: 282760
+Description: Internet radio player for MP3 stations
+Filename: radio_1.0-2_sh3.ipk
+Size: 160416
+SHA256sum: 3172c376b8f092316b9e858bee3cf32a3a40a1a209d239fd6e3cff671d8a5da5
+
 Package: wavplay
 Version: 1.0-1
 Architecture: sh3
