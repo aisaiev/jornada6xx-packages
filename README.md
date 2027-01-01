@@ -34,6 +34,8 @@ opkg restore           install again what the card remembers, after a new rootfs
 
 ## doom
 
+![The title of Doom](images/doom.png)
+
 Copy `doom1.wad` (shareware), `doom.wad` or `doom2.wad` to `games/doom` on the CF card and start `doom`.
 
 - The arrows walk, Ctrl shoots, Space opens doors, Shift runs, Alt with the arrows steps aside, `1` to `7` choose the weapon, Tab shows the map.
@@ -42,6 +44,8 @@ Copy `doom1.wad` (shareware), `doom.wad` or `doom2.wad` to `games/doom` on the C
 - It works on the Jornada itself, not over SSH.
 
 ## wolf3d
+
+![The title of Wolfenstein 3D](images/wolf3d.png)
 
 Copy the eight data files of the game to `games/wolf3d` on the CF card and start `wolf3d`:
 `VSWAP`, `VGAGRAPH`, `VGAHEAD`, `VGADICT`, `GAMEMAPS`, `MAPHEAD`, `AUDIOT` and `AUDIOHED`, all with `.WL6` (full

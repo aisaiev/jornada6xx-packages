@@ -34,6 +34,8 @@ opkg restore           знову встановити те, що пам'ята�
 
 ## doom
 
+![Заставка Doom](images/doom.png)
+
 Скопіюйте `doom1.wad` (безкоштовна версія), `doom.wad` або `doom2.wad` у папку `games/doom` на CF-картці й запустіть `doom`.
 
 - Стрілки — рух, Ctrl — постріл, пробіл — двері, Shift — бігти, Alt зі стрілками — крок убік, `1`–`7` — зброя, Tab — карта.
@@ -42,6 +44,8 @@ opkg restore           знову встановити те, що пам'ята�
 - Працює на самій Jornada, не через SSH.
 
 ## wolf3d
+
+![Заставка Wolfenstein 3D](images/wolf3d.png)
 
 Скопіюйте вісім файлів гри в папку `games/wolf3d` на CF-картці й запустіть `wolf3d`:
 `VSWAP`, `VGAGRAPH`, `VGAHEAD`, `VGADICT`, `GAMEMAPS`, `MAPHEAD`, `AUDIOT` і `AUDIOHED`, усі з розширенням `.WL6` (повна
