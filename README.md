@@ -32,6 +32,15 @@ opkg remove doom       remove
 opkg restore           install again what the card remembers, after a new rootfs.img
 ```
 
+## doom
+
+Copy `doom1.wad` (shareware), `doom.wad` or `doom2.wad` to `games/doom` on the CF card and start `doom`.
+
+- The arrows walk, Ctrl shoots, Space opens doors, Shift runs, Alt with the arrows steps aside, `1` to `7` choose the weapon, Tab shows the map.
+- Esc opens the menu, F2 saves, F3 loads, F4 is for the volume, F10 quits. Saved games are in `games/doom/savegame`.
+- There are sound effects, but no music. `doom -nosound` is without them and a little faster, `doom -narrow` keeps the shape of the original picture.
+- It works on the Jornada itself, not over SSH.
+
 ## wolf3d
 
 Copy the eight data files of the game to `games/wolf3d` on the CF card and start `wolf3d`:
