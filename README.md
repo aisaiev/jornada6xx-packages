@@ -175,3 +175,10 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
 
 Each package has its own license, see the `License` field (`opkg info doom`) and the text in `/usr/share/licenses` after installing.
 The scripts in `tools` are under GPL-2.0-only, as jornada6xx-linux is.
+
+## Trademarks and pictures
+
+This is a hobby project. It is not affiliated with or endorsed by HP, Nintendo, id Software, Konami, Bandai Namco or any other
+company named here. The names of the devices and the games are trademarks of their owners and only say what the programs work with.
+
+The artwork of the games in the pictures of the screen belongs to its owners and is there to show how the programs look.
