@@ -1,0 +1,35 @@
+#!/bin/sh
+# retrogames [GAME]: games of old consoles. Without a name a shelf with what is in games/roms on the card.
+D=/mnt/cf/games/roms E=/usr/libexec/retrogames GAMES='\.(nes|gbc?)$'
+
+list() { ls 2>/dev/null | grep -iE "$GAMES|\.zip\$"; }
+
+play() { # FILE
+	local f=$1 x s=${1%.*} t= r
+	case $f in *.[Zz][Ii][Pp])
+		t=$(mktemp -d) && unzip -q -j -o "$f" -d "$t" 2>/dev/null
+		f=$(ls "$t"/* 2>/dev/null | grep -iE "$GAMES" | head -n 1)
+		[ -n "$f" ] || { rm -rf "$t"; echo "There is no game in $1."; return 1; } ;;
+	esac
+	x=${f##*.}
+	case $x in
+	[Nn][Ee][Ss]) $E/nes "$f" "$s"; r=$? ;;
+	[Gg][Bb]|[Gg][Bb][Cc]) $E/gb "$f" "$s"; r=$? ;;
+	*) echo "retrogames plays *.nes, *.gb and *.gbc, also in a *.zip."; r=1 ;;
+	esac
+	[ -z "$t" ] || rm -rf "$t"
+	sync
+	return $r
+}
+
+case $1 in
+-h|--help) sed -n '2s/^# //p' "$0"; exit ;;
+?*)	for f in "$1" "$D/$1" "$D/$1".* "$D"/*/"$1" "$D"/*/"$1".*; do
+		case $f in *.state|*.sav|*.new) continue ;; esac
+		[ ! -f "$f" ] || { play "$f"; exit; }
+	done
+	echo "There is no $1 here or in games/roms on the CF card."; exit 1 ;;
+esac
+
+mkdir -p "$D/nes" "$D/gb"
+exec $E/menu

@@ -187,6 +187,22 @@ Filename: radio_1.0-2_sh3.ipk
 Size: 160416
 SHA256sum: 3172c376b8f092316b9e858bee3cf32a3a40a1a209d239fd6e3cff671d8a5da5
 
+Package: retrogames
+Version: 0.20260119-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: games
+Priority: optional
+License: GPL-2.0-only
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Installed-Size: 425417
+Description: plays games of the Nintendo (NES), Game Boy and Game Boy Color
+ With sound, saved games and a shelf with the covers. Needs the games: copy *.nes files to games/roms/nes and
+ *.gb or *.gbc files to games/roms/gb on the CF card, and start retrogames.
+Filename: retrogames_0.20260119-1_sh3.ipk
+Size: 194672
+SHA256sum: 85ebaeed3381bf09e4899464b04b0161c884d69606878e46fa2a347aa3442e9e
+
 Package: tmux
 Version: 3.8b-1
 Architecture: sh3

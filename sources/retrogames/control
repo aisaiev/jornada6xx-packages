@@ -1,0 +1,11 @@
+Package: retrogames
+Version: 0.20260119-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: games
+Priority: optional
+License: GPL-2.0-only
+Homepage: https://github.com/aisaiev/jornada6xx-packages
+Description: plays games of the Nintendo (NES), Game Boy and Game Boy Color
+ With sound, saved games and a shelf with the covers. Needs the games: copy *.nes files to games/roms/nes and
+ *.gb or *.gbc files to games/roms/gb on the CF card, and start retrogames.

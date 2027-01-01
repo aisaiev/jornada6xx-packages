@@ -11,6 +11,7 @@ installed with `opkg`.
 |---|---|
 | `doom` | Doom on the whole 640x240 screen, with sound effects, about 20 frames per second on the 690. Needs your own `doom1.wad` (shareware), `doom.wad` or `doom2.wad` in `games/doom` on the CF card |
 | `wolf3d` | Wolfenstein 3D on the whole screen, with sound effects and music, 20 to 25 frames per second on the 690 and the 680. Needs your own [data of the game](#wolf3d) on the CF card |
+| `retrogames` | games of the Nintendo (NES), Game Boy and Game Boy Color, with sound and saved games: the Game Boy shows nearly all of its 60 frames per second, the NES about 20 to 25, on the 690 and the 680. Needs your own [games](#retrogames) on the CF card |
 | `links` | web browser with https: `links` for text, `links -g` with pictures and proportional fonts, both with the touchscreen. No JavaScript |
 | `ca-certificates` | root certificates of Mozilla, comes with `links` |
 | `tmux` | several windows and panes in one terminal; what runs in them outlives a lost SSH connection |
@@ -41,6 +42,22 @@ version 1.4 or 1.1) or `.WL1` (shareware 1.4). `wolf3d` sees by itself which ver
 - Esc opens the menu, F2 saves, F3 loads, F4 is for the sound and the music. Saved games are in `games/wolf3d` too.
 - It works on the Jornada itself, not over SSH.
 
+## retrogames
+
+Copy the games to the CF card, `*.nes` to `games/roms/nes`, `*.gb` and `*.gbc` to `games/roms/gb`, as they are or each in
+a `*.zip`. `retrogames` shows a shelf with their covers, `retrogames NAME` starts one at once.
+
+- The arrows walk, `X` is A, `Z` is B, Enter is Start, Space is Select. Esc goes back to the shelf.
+- F2 saves the game at any moment, F3 loads it, `P` is for a pause. The saved games are next to the game on the card.
+- `W` makes the picture wide or narrow, `-` and `=` change the contrast for the games only.
+- On the shelf the arrows choose, Tab goes to the other console, Enter plays, `H` shows all the keys. The stylus works there
+  too, when it is switched on in `jornada-config`.
+- The covers come from [thumbnails.libretro.com](https://thumbnails.libretro.com) when there is a network, and stay in
+  `games/roms/covers` on the card. They are found by the whole name of the file, like `Tetris (Europe).nes`. Only this name
+  is sent. Your own picture goes next to the game, as `NAME.png`; `COVERS=0` in `games/roms/retrogames.cfg` switches the network off.
+- `C` changes the colors of the games for the black and white Game Boy: gray, green, olive, color, brown, blue, pastel.
+- It works on the Jornada itself, not over SSH.
+
 ## links
 
 `links uk.wikipedia.org` or `links -g uk.wikipedia.org`. The graphical mode works on the Jornada itself, not over SSH.
@@ -63,7 +80,7 @@ The commands are Ctrl+B and then a key:
 - `d` leaves, and everything keeps running; `[` scrolls back, `q` ends that.
 
 The first start takes about 7 seconds, the memory is about 1 MB. A window remembers 500 lines; this and the other settings
-are in `/etc/tmux.conf`. `links -g`, `doom`, `wolf3d` and the stylus do not work inside tmux: use another console for them.
+are in `/etc/tmux.conf`. `links -g`, `doom`, `wolf3d`, `retrogames` and the stylus do not work inside tmux: use another console for them.
 
 ## picocom
 
@@ -100,7 +117,7 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
 ## What is here
 
 - `sh3/`: the packages and the signed list
-- `sources/`: the source code of `doom`, `wolf3d`, `links` and `picocom`, the changes and the build scripts, also for `tmux`
+- `sources/`: the source code of `doom`, `wolf3d`, `retrogames`, `links` and `picocom`, the changes and the build scripts, also for `tmux`
   (with libevent in it), whose sources its script downloads and checks. `links` also contains LibreSSL,
   libpng, libjpeg, zlib and the client part of gpm; its script downloads the first three and has their checksums, the others come from jornada6xx-linux
 - `radio`, `wavplay`, `jornada-tools` and `opkg` are built by [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
