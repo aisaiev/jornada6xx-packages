@@ -21,6 +21,11 @@ installed with `opkg`.
 | `jornada-tools` | `jornada-config` and the other small commands, console fonts and keys, already in the system |
 | `opkg` | the package manager itself, already in the system |
 
+<p align="center">
+  <img src="images/radio.png" width="49%" alt="radio playing a station">
+  <img src="images/jornada-config.png" width="49%" alt="the menu of jornada-config">
+</p>
+
 ## Using it
 
 ```
@@ -44,6 +49,8 @@ version 1.4 or 1.1) or `.WL1` (shareware 1.4). `wolf3d` sees by itself which ver
 
 ## retrogames
 
+![The shelf of games with their covers](images/retrogames.png)
+
 Copy the games to the CF card, `*.nes` to `games/roms/nes`, `*.gb` and `*.gbc` to `games/roms/gb`, as they are or each in
 a `*.zip`. `retrogames` shows a shelf with their covers, `retrogames NAME` starts one at once.
 
@@ -60,6 +67,11 @@ a `*.zip`. `retrogames` shows a shelf with their covers, `retrogames NAME` start
 
 ## links
 
+<p align="center">
+  <img src="images/links.png" width="49%" alt="links with the first web page">
+  <img src="images/links-g.png" width="49%" alt="links -g with a page of Wikipedia">
+</p>
+
 `links uk.wikipedia.org` or `links -g uk.wikipedia.org`. The graphical mode works on the Jornada itself, not over SSH.
 
 - `g` asks for an address, `z` goes back, Space and `b` turn the pages, Esc opens the menu, `q` leaves.
@@ -72,6 +84,8 @@ a `*.zip`. `retrogames` shows a shelf with their covers, `retrogames NAME` start
 
 ## tmux
 
+![tmux with three panes](images/tmux.png)
+
 `tmux` starts it, `tmux attach` comes back to what was left running, over SSH or on the Jornada itself.
 The commands are Ctrl+B and then a key:
 
@@ -83,6 +97,8 @@ The first start takes about 7 seconds, the memory is about 1 MB. A window rememb
 are in `/etc/tmux.conf`. `links -g`, `doom`, `wolf3d`, `retrogames` and the stylus do not work inside tmux: use another console for them.
 
 ## picocom
+
+![picocom with its list of commands](images/picocom.png)
 
 First free the serial port, it has a command line of the system on it: `jornada-config` → System Options → Serial port →
 Free for other programs, then `reboot`. After that
@@ -124,6 +140,8 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
   its folders [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) and [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 and `opkg` 0.10.0-2
   are those of [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), `radio` 1.0-2 is that of [v2.1](https://github.com/aisaiev/jornada6xx-linux/tree/v2.1), `jornada-tools` 1.0-3 that of [v2.2](https://github.com/aisaiev/jornada6xx-linux/tree/v2.2), version 1.0-1 (`opkg` 0.10.0-1) is commit [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). The addresses and checksums of the libraries' sources
   are in [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/v2.0/scripts/versions.sh)
+- `images/`: pictures of the screen, taken on the 680 and the 690. The page in the picture of `links -g` is [Tux](https://en.wikipedia.org/wiki/Tux_(mascot))
+  from Wikipedia, CC BY-SA 4.0, with the penguin of Larry Ewing, made with GIMP
 - `tools/`: `mkipk.sh` makes a package, `mkindex.sh` the signed list
 
 Each package has its own license, see the `License` field (`opkg info doom`) and the text in `/usr/share/licenses` after installing.

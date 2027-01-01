@@ -21,6 +21,11 @@
 | `jornada-tools` | `jornada-config` та інші дрібні команди, шрифти й розкладка консолі, вже є в системі |
 | `opkg` | сам менеджер пакетів, вже є в системі |
 
+<p align="center">
+  <img src="images/radio.png" width="49%" alt="radio грає станцію">
+  <img src="images/jornada-config.png" width="49%" alt="меню jornada-config">
+</p>
+
 ## Як користуватися
 
 ```
@@ -44,6 +49,8 @@ opkg restore           знову встановити те, що пам'ята�
 
 ## retrogames
 
+![Полиця з іграми та їхніми обкладинками](images/retrogames.png)
+
 Скопіюйте ігри на CF-картку: `*.nes` у `games/roms/nes`, `*.gb` і `*.gbc` у `games/roms/gb`, як є або кожну в
 `*.zip`. `retrogames` показує полицю з їхніми обкладинками, `retrogames НАЗВА` одразу запускає гру.
 
@@ -60,6 +67,11 @@ opkg restore           знову встановити те, що пам'ята�
 
 ## links
 
+<p align="center">
+  <img src="images/links.png" width="49%" alt="links з першою вебсторінкою">
+  <img src="images/links-g.png" width="49%" alt="links -g зі сторінкою Вікіпедії">
+</p>
+
 `links uk.wikipedia.org` або `links -g uk.wikipedia.org`. Графічний режим працює на самій Jornada, не через SSH.
 
 - `g` — ввести адресу, `z` — назад, пробіл і `b` — гортати, Esc — меню, `q` — вийти.
@@ -72,6 +84,8 @@ opkg restore           знову встановити те, що пам'ята�
 
 ## tmux
 
+![tmux із трьома частинами](images/tmux.png)
+
 `tmux` запускає його, `tmux attach` повертає до того, що лишилося працювати, — через SSH чи на самій Jornada.
 Команди — це Ctrl+B, а потім клавіша:
 
@@ -83,6 +97,8 @@ opkg restore           знову встановити те, що пам'ята�
 `/etc/tmux.conf`. `links -g`, `doom`, `wolf3d`, `retrogames` і стилус усередині tmux не працюють: для них візьміть іншу консоль.
 
 ## picocom
+
+![picocom зі списком команд](images/picocom.png)
 
 Спершу звільніть послідовний порт, бо на ньому командний рядок системи: `jornada-config` → System Options → Serial port →
 Free for other programs, потім `reboot`. Після цього
@@ -123,6 +139,8 @@ src/gz main https://raw.githubusercontent.com/aisaiev/jornada6xx-packages/main/s
   папки [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) і [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 і `opkg` 0.10.0-2
   — з [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), `radio` 1.0-2 — з [v2.1](https://github.com/aisaiev/jornada6xx-linux/tree/v2.1), `jornada-tools` 1.0-3 — з [v2.2](https://github.com/aisaiev/jornada6xx-linux/tree/v2.2), версія 1.0-1 (`opkg` 0.10.0-1) — коміт [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). Адреси й контрольні суми вихідних кодів бібліотек —
   у [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/v2.0/scripts/versions.sh)
+- `images/`: знімки екрана, зроблені на 680 і 690. На знімку `links -g` — сторінка [Tux](https://en.wikipedia.org/wiki/Tux_(mascot))
+  з Вікіпедії, CC BY-SA 4.0, пінгвіна намалював Ларрі Юїнг у GIMP
 - `tools/`: `mkipk.sh` робить пакет, `mkindex.sh` підписаний список
 
 Кожен пакет має власну ліцензію, дивіться поле `License` (`opkg info doom`) і текст у `/usr/share/licenses` після встановлення.
