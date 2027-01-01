@@ -16,15 +16,10 @@ installed with `opkg`.
 | `ca-certificates` | root certificates of Mozilla, comes with `links` |
 | `tmux` | several windows and panes in one terminal; what runs in them outlives a lost SSH connection |
 | `picocom` | terminal for the serial port: the Jornada as the console of a router or a board |
-| `radio` | internet radio player, already in the system |
+| `radio` | [internet radio player](#radio), already in the system |
 | `wavplay` | plays WAV files, already in the system |
-| `jornada-tools` | `jornada-config` and the other small commands, console fonts and keys, already in the system |
+| `jornada-tools` | [`jornada-config`](#jornada-config) and the other small commands, console fonts and keys, already in the system |
 | `opkg` | the package manager itself, already in the system |
-
-<p align="center">
-  <img src="images/radio.png" width="49%" alt="radio playing a station">
-  <img src="images/jornada-config.png" width="49%" alt="the menu of jornada-config">
-</p>
 
 ## Using it
 
@@ -114,6 +109,27 @@ picocom -b 115200 /dev/ttySC1
   such cables put a null modem adapter.
 - The screen scrolls slower than 115200 baud delivers. Tens of KB at once are fine, of a longer stream a part gets lost.
   Start `picocom` in `tmux` for that, or use 38400.
+
+## radio
+
+![radio playing a station](images/radio.png)
+
+`radio` plays MP3 stations from the internet. It finds them by country, by genre or by name in the
+[Radio Browser](https://www.radio-browser.info) directory.
+
+- The arrows choose, Enter opens a list or plays, Esc goes between the playlist and the sources.
+- Space stops, `+` and `-` change the volume, `/` searches, `f` adds the station to your own, `q` quits.
+- Your own stations are in `radio.txt` on the card. All of it is in the [full description](https://github.com/aisaiev/jornada6xx-linux/blob/main/docs/usage.md#internet-radio).
+
+## jornada-config
+
+![The menu of jornada-config](images/jornada-config.png)
+
+`jornada-config` from the package `jornada-tools` is for the settings of the system: the network and Wi-Fi, the screen, the volume, autostart,
+the serial port, the touchscreen, the clock and updates of the programs.
+
+- It opens with the top icon beside the screen too. The arrows choose, Enter opens, Tab goes to the buttons, Esc goes back.
+- The settings are kept in `jornada.cfg` on the card. More in the [full description](https://github.com/aisaiev/jornada6xx-linux/blob/main/docs/usage.md#settings).
 
 ## Without a network
 
