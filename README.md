@@ -139,7 +139,8 @@ picocom -b 115200 /dev/ttySC1
 ![The menu of jornada-config](images/jornada-config.png)
 
 `jornada-config` from the package `jornada-tools` is for the settings of the system: the network and Wi-Fi, the screen, the volume, autostart,
-the serial port, the touchscreen, the clock and updates of the programs.
+the serial port, the touchscreen, the clock and updates of the programs. The same package has `screenshot`: it saves a picture of the screen on the card,
+since [v2.3](https://github.com/aisaiev/jornada6xx-linux/releases/tag/v2.3) also on Fn + Backspace.
 
 - It opens with the top icon beside the screen too. The arrows choose, Enter opens, Tab goes to the buttons, Esc goes back.
 - The settings are kept in `jornada.cfg` on the card. More in the [full description](https://github.com/aisaiev/jornada6xx-linux/blob/main/docs/usage.md#settings).
@@ -167,7 +168,7 @@ that is not signed with a key from `/etc/opkg/keys`. The key of this repository 
   libpng, libjpeg, zlib and the client part of gpm; its script downloads the first three and has their checksums, the others come from jornada6xx-linux
 - `radio`, `wavplay`, `jornada-tools` and `opkg` are built by [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
   its folders [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) and [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 and `opkg` 0.10.0-2
-  are those of [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), `radio` 1.0-2 is that of [v2.1](https://github.com/aisaiev/jornada6xx-linux/tree/v2.1), `jornada-tools` 1.0-3 that of [v2.2](https://github.com/aisaiev/jornada6xx-linux/tree/v2.2), version 1.0-1 (`opkg` 0.10.0-1) is commit [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). The addresses and checksums of the libraries' sources
+  are those of [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), `radio` 1.0-2 is that of [v2.1](https://github.com/aisaiev/jornada6xx-linux/tree/v2.1), `jornada-tools` 1.0-3 that of [v2.2](https://github.com/aisaiev/jornada6xx-linux/tree/v2.2) and 1.0-5 that of [v2.3](https://github.com/aisaiev/jornada6xx-linux/tree/v2.3), version 1.0-1 (`opkg` 0.10.0-1) is commit [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). The addresses and checksums of the libraries' sources
   are in [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/v2.0/scripts/versions.sh)
 - `images/`: pictures of the screen, taken on the 680 and the 690. The page in the picture of `links -g` is [Tux](https://en.wikipedia.org/wiki/Tux_(mascot))
   from Wikipedia, CC BY-SA 4.0, with the penguin of Larry Ewing, made with GIMP

@@ -139,7 +139,8 @@ picocom -b 115200 /dev/ttySC1
 ![Меню jornada-config](images/jornada-config.png)
 
 `jornada-config` із пакета `jornada-tools` — це налаштування системи: мережа й Wi-Fi, екран, гучність, автозапуск,
-послідовний порт, сенсорний екран, годинник і оновлення програм.
+послідовний порт, сенсорний екран, годинник і оновлення програм. У цьому ж пакеті є `screenshot`: зберігає знімок екрана на картку,
+а з [v2.3](https://github.com/aisaiev/jornada6xx-linux/releases/tag/v2.3) — і на Fn + Backspace.
 
 - Відкривається й верхнім значком біля екрана. Стрілки вибирають, Enter відкриває, Tab переходить до кнопок, Esc — назад.
 - Налаштування зберігаються в `jornada.cfg` на картці. Докладніше — в [повному описі](https://github.com/aisaiev/jornada6xx-linux/blob/main/docs/uk/usage.md#налаштування).
@@ -166,7 +167,7 @@ src/gz main https://raw.githubusercontent.com/aisaiev/jornada6xx-packages/main/s
   і клієнтська частина gpm; перші три скрипт завантажує і звіряє їхні суми, решта — з jornada6xx-linux
 - `radio`, `wavplay`, `jornada-tools` і `opkg` збирає [jornada6xx-linux](https://github.com/aisaiev/jornada6xx-linux):
   папки [ipk](https://github.com/aisaiev/jornada6xx-linux/tree/main/ipk) і [src](https://github.com/aisaiev/jornada6xx-linux/tree/main/src). `jornada-tools` 1.0-2 і `opkg` 0.10.0-2
-  — з [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), `radio` 1.0-2 — з [v2.1](https://github.com/aisaiev/jornada6xx-linux/tree/v2.1), `jornada-tools` 1.0-3 — з [v2.2](https://github.com/aisaiev/jornada6xx-linux/tree/v2.2), версія 1.0-1 (`opkg` 0.10.0-1) — коміт [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). Адреси й контрольні суми вихідних кодів бібліотек —
+  — з [v2.0](https://github.com/aisaiev/jornada6xx-linux/tree/v2.0), `radio` 1.0-2 — з [v2.1](https://github.com/aisaiev/jornada6xx-linux/tree/v2.1), `jornada-tools` 1.0-3 — з [v2.2](https://github.com/aisaiev/jornada6xx-linux/tree/v2.2), 1.0-5 — з [v2.3](https://github.com/aisaiev/jornada6xx-linux/tree/v2.3), версія 1.0-1 (`opkg` 0.10.0-1) — коміт [70c1920](https://github.com/aisaiev/jornada6xx-linux/tree/70c1920). Адреси й контрольні суми вихідних кодів бібліотек —
   у [scripts/versions.sh](https://github.com/aisaiev/jornada6xx-linux/blob/v2.0/scripts/versions.sh)
 - `images/`: знімки екрана, зроблені на 680 і 690. На знімку `links -g` — сторінка [Tux](https://en.wikipedia.org/wiki/Tux_(mascot))
   з Вікіпедії, CC BY-SA 4.0, пінгвіна намалював Ларрі Юїнг у GIMP

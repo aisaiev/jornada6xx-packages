@@ -113,6 +113,23 @@ Filename: jornada-tools_1.0-4_sh3.ipk
 Size: 30424
 SHA256sum: 9f3abcf39f82ae91983d6b163aa41fc8539f89991cae5bc1a98aa2d4ffcdd483
 
+Package: jornada-tools
+Version: 1.0-5
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: base
+Priority: required
+Essential: yes
+License: GPL-2.0-only
+Homepage: https://github.com/aisaiev/jornada6xx-linux
+Installed-Size: 260957
+Description: Settings of the Jornada and what the start of the system uses
+ jornada-config, the network script, apm, autostart, bright, contrast, jinfo, screenshot, timezone, volume, wifi, tscal
+ and the console fonts and keys.
+Filename: jornada-tools_1.0-5_sh3.ipk
+Size: 54790
+SHA256sum: 7ee75b6fa9a3c4e600c0d4f2beaccf7f69b42df7ac13498674357718e24c29f4
+
 Package: links
 Version: 2.30-1
 Architecture: sh3
